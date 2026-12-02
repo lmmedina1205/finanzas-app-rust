@@ -1,0 +1,66 @@
+import { Link, useForm } from '@inertiajs/react';
+
+import Field from '@/components/Field';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import AuthLayout from '../../layouts/AuthLayout';
+
+export default function Login() {
+    const form = useForm({ email: '', password: '', remember: false });
+
+    return (
+        <AuthLayout title="Iniciar sesión">
+            <form
+                className="space-y-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    form.post('/login');
+                }}
+            >
+                <Field label="Correo" error={form.errors.email}>
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="email"
+                            name="email"
+                            autoComplete="email"
+                            value={form.data.email}
+                            onChange={(event) => form.setData('email', event.target.value)}
+                        />
+                    )}
+                </Field>
+                <Field label="Contraseña" error={form.errors.password}>
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="password"
+                            name="password"
+                            autoComplete="current-password"
+                            value={form.data.password}
+                            onChange={(event) => form.setData('password', event.target.value)}
+                        />
+                    )}
+                </Field>
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id="remember"
+                        checked={form.data.remember}
+                        onCheckedChange={(checked) => form.setData('remember', checked === true)}
+                    />
+                    <Label htmlFor="remember">Recordarme</Label>
+                </div>
+                <Button type="submit" className="w-full" disabled={form.processing}>
+                    Entrar
+                </Button>
+            </form>
+            <p className="mt-4 text-center text-sm">
+                ¿No tienes cuenta?{' '}
+                <Link href="/register" className="font-medium text-primary">
+                    Regístrate
+                </Link>
+            </p>
+        </AuthLayout>
+    );
+}
