@@ -5,7 +5,9 @@ use laravel::prelude::*;
 use laravel::time::civil::{Date, date};
 use laravel::validation::invalid;
 
-use crate::models::{Bank, Card, CardKind, CardPayment, CardPolicy, CardTopUp, Franchise, User};
+use crate::models::{
+    Bank, Card, CardKind, CardPayment, CardPolicy, CardTopUp, Franchise, Recurring, Transaction, User,
+};
 use crate::money;
 use crate::statements;
 
@@ -145,6 +147,32 @@ pub async fn update(
 
 pub async fn destroy(user: Authenticated<User>, card: Card) -> laravel::Result<Redirect> {
     user.authorize(CardPolicy::delete, &card).await?;
+
+    // Deleting a card with history would turn its purchases into cash spending...
+    let has_history = Transaction::query()
+        .filter(Transaction::card_id.eq(card.id))
+        .exists()
+        .await?
+        || CardPayment::query()
+            .filter(CardPayment::card_id.eq(card.id) | CardPayment::source_card_id.eq(card.id))
+            .exists()
+            .await?
+        || Recurring::query()
+            .filter(Recurring::card_id.eq(card.id))
+            .exists()
+            .await?
+        || CardTopUp::query()
+            .filter(CardTopUp::card_id.eq(card.id))
+            .exists()
+            .await?;
+    if has_history {
+        inertia::flash(
+            "toast",
+            "No se puede eliminar: la tarjeta tiene compras, pagos, recargas o movimientos fijos.",
+        )?;
+
+        return Ok(Redirect::back());
+    }
 
     card.delete().await?;
 

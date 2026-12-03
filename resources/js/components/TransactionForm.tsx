@@ -5,42 +5,22 @@ import Field from '@/components/Field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-import { bankRate, banks, statementFor } from '../billing';
-import type { BankRate } from '../billing';
-import { amountInput, cardLabel, categoriesOf, categoryOptions, money, shortDate, today } from '../finance';
-import type { CardSummary, Category, Currency, Kind, Transaction } from '../finance';
-
-/** An estimate in cents while typing; the server computes the charges that are saved. */
-function installmentPreview(amount: number, count: number, interest: string, annualRate: number, method: string) {
-    if (!(amount > 0) || count < 2 || !interest || (interest === 'charged' && !(annualRate > 0))) return null;
-
-    const total = Math.round(amount * 100);
-    if (interest === 'free') {
-        const share = Math.round(total / count);
-        return { first: share, last: share, interest: 0 };
-    }
-
-    const monthly = (1 + annualRate / 100) ** (1 / 12) - 1;
-    if (method === 'fixed_payment') {
-        const payment = Math.round((total * monthly) / (1 - (1 + monthly) ** -count));
-        return { first: payment, last: payment, interest: payment * count - total };
-    }
-
-    const capital = total / count;
-    return {
-        first: Math.round(capital + total * monthly),
-        last: Math.round(capital * (1 + monthly)),
-        interest: Math.round((total * monthly * (count + 1)) / 2),
-    };
-}
+import { useCategories } from '../hooks/use-categories';
+import { useJson } from '../hooks/use-json';
+import { banks } from '../billing';
+import { amountInput, cardLabel, money, shortDate, today } from '../finance';
+import type { CardSummary, Currency, Kind, Transaction } from '../finance';
+import { previewUrl } from '../preview';
+import type { ExchangeRate, Preview } from '../preview';
+import CardMark from './CardMark';
 
 /** Creates a transaction, or edits the given one. */
 export default function TransactionForm({ transaction, onDone }: { transaction?: Transaction; onDone?: () => void }) {
-    // Rates arrive after the page, so they may still be missing...
-    const { cards, bankRates } = usePage<{ cards: CardSummary[]; bankRates?: BankRate[] }>().props;
+    const { paymentCards: cards } = usePage<{ paymentCards: CardSummary[] }>().props;
+    const categories = useCategories();
     const form = useForm({
         kind: transaction?.kind ?? ('expense' as Kind),
-        category: transaction?.category ?? ('food' as Category),
+        category: transaction?.category ?? categories.first('expense'),
         amount: transaction ? amountInput(transaction.usd_cents ?? transaction.amount_cents) : '',
         currency: transaction?.currency ?? ('cop' as Currency),
         exchange_rate: amountInput(transaction?.exchange_rate_cents),
@@ -58,25 +38,34 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
     const card = cards.find((card) => String(card.id) === form.data.card_id);
     const canDefer = !transaction && form.data.kind === 'expense' && card?.kind === 'credit' && !paysInDollars;
     const installments = canDefer ? Number(form.data.installments) : 1;
-    // A preview only: the server does the exact conversion...
+    const official = useJson<ExchangeRate | null>(
+        paysInDollars ? `/exchange-rate?date=${form.data.occurred_on || today()}` : null,
+    );
+    // Only a hint while typing; the server does the exact conversion...
     const decimal = (text: string) =>
         Number(
             text.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replaceAll('.', '').replace(',', '.') : text,
         );
-    const converted = paysInDollars ? decimal(form.data.amount) * decimal(form.data.exchange_rate) : 0;
+    const rate = form.data.exchange_rate ? decimal(form.data.exchange_rate) : (official?.rate_cents ?? 0) / 100;
+    const converted = paysInDollars ? decimal(form.data.amount) * rate : 0;
 
-    const statement =
-        form.data.kind === 'expense' && card?.kind === 'credit' && card.cutoff_day && card.payment_day
-            ? statementFor(form.data.occurred_on || today(), card.cutoff_day, card.payment_day)
-            : null;
-    const average = bankRate(bankRates, card?.bank, installments);
-    const preview = installmentPreview(
-        decimal(form.data.amount),
-        installments,
-        form.data.interest,
-        form.data.annual_rate ? Number(form.data.annual_rate.replace(',', '.')) : (average?.rate_bp ?? 0) / 100,
-        form.data.method,
+    const billed = form.data.kind === 'expense' && card?.kind === 'credit' && card.cutoff_day && card.payment_day;
+    const preview = useJson<Preview>(
+        billed || installments > 1
+            ? previewUrl({
+                  purchased_on: form.data.occurred_on,
+                  cutoff_day: card?.cutoff_day,
+                  payment_day: card?.payment_day,
+                  bank: card?.bank,
+                  amount: installments > 1 ? form.data.amount : '',
+                  installments: installments > 1 ? installments : null,
+                  charged: installments > 1 && form.data.interest ? form.data.interest === 'charged' : null,
+                  annual_rate: form.data.annual_rate,
+                  method: form.data.method,
+              })
+            : null,
     );
+    const average = preview?.average_bp ? (preview.average_bp / 100).toLocaleString('es-CO') : null;
 
     function submit(event: { preventDefault(): void }) {
         event.preventDefault();
@@ -111,7 +100,7 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
     }
 
     return (
-        <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-3">
+        <form onSubmit={submit} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
             <Field label="Tipo" error={form.errors.kind}>
                 {(id) => (
                     <Choice
@@ -120,7 +109,7 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                         value={form.data.kind}
                         onValueChange={(value) => {
                             const kind = value as Kind;
-                            form.setData((data) => ({ ...data, kind, category: categoriesOf(kind)[0] }));
+                            form.setData((data) => ({ ...data, kind, category: categories.first(kind) }));
                         }}
                         options={[
                             { value: 'expense', label: 'Gasto' },
@@ -135,8 +124,8 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                         id={id}
                         name="category"
                         value={form.data.category}
-                        onValueChange={(value) => form.setData('category', value as Category)}
-                        options={categoryOptions(categoriesOf(form.data.kind))}
+                        onValueChange={(value) => form.setData('category', value)}
+                        options={categories.options(form.data.kind)}
                     />
                 )}
             </Field>
@@ -176,15 +165,16 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                                 id={id}
                                 name="exchange_rate"
                                 inputMode="decimal"
-                                placeholder="4.000"
+                                placeholder={official ? amountInput(official.rate_cents) : '4.000'}
                                 value={form.data.exchange_rate}
                                 onChange={(event) => form.setData('exchange_rate', event.target.value)}
                             />
-                            {converted > 0 && (
-                                <p className="text-muted-foreground text-xs">
-                                    Equivale a {money(Math.round(converted * 100))}
-                                </p>
-                            )}
+                            <p className="text-muted-foreground text-xs">
+                                {official && !form.data.exchange_rate
+                                    ? `Vacío usa la TRM del ${shortDate(official.valid_from)}: ${money(official.rate_cents)}. `
+                                    : ''}
+                                {converted > 0 ? `Equivale a ${money(Math.round(converted * 100))}` : ''}
+                            </p>
                         </>
                     )}
                 </Field>
@@ -223,6 +213,7 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                                 ...cards.map((card) => ({
                                     value: String(card.id),
                                     label: cardLabel(card),
+                                    icon: <CardMark bank={card.bank} franchise={card.franchise} />,
                                 })),
                             ]}
                         />
@@ -270,13 +261,13 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                                 <Input
                                     id={id}
                                     inputMode="decimal"
-                                    placeholder={average ? (average.rate_bp / 100).toLocaleString('es-CO') : '26,5'}
+                                    placeholder={average ?? '26,5'}
                                     value={form.data.annual_rate}
                                     onChange={(event) => form.setData('annual_rate', event.target.value)}
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     {average && card?.bank
-                                        ? `Vacío usa el promedio de ${banks[card.bank]} para este plazo: ${(average.rate_bp / 100).toLocaleString('es-CO')} % (semana del ${shortDate(average.week)}).`
+                                        ? `Vacío usa el promedio de ${banks[card.bank]} para este plazo: ${average} %.`
                                         : 'Está en tu extracto o comprobante.'}
                                 </p>
                             </>
@@ -297,7 +288,7 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                     </Field>
                 </>
             )}
-            {installments > 1 && !statement && (
+            {installments > 1 && !billed && (
                 <Field label="Fecha de la primera cuota" error={form.errors.first_charge_on}>
                     {(id) => (
                         <Input
@@ -310,18 +301,18 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                     )}
                 </Field>
             )}
-            {statement && (
+            {preview?.statement && (
                 <p className="bg-muted rounded-md px-3 py-2 text-sm sm:col-span-3">
-                    {installments > 1 ? 'La primera cuota se factura' : 'Se factura'} el {shortDate(statement.cutoffOn)}{' '}
-                    y la pagas máximo el {shortDate(statement.dueOn)}.
+                    {installments > 1 ? 'La primera cuota se factura' : 'Se factura'} el{' '}
+                    {shortDate(preview.statement.cutoff_on)} y la pagas máximo el {shortDate(preview.statement.due_on)}.
                 </p>
             )}
-            {preview && (
+            {preview?.first_cents != null && preview.last_cents != null && (
                 <p className="bg-muted rounded-md px-3 py-2 text-sm sm:col-span-3">
-                    {preview.first === preview.last
-                        ? `${installments} cuotas de ${money(preview.first)}`
-                        : `Primera cuota ${money(preview.first)}, última ${money(preview.last)}`}
-                    {preview.interest > 0 && ` · intereses aproximados ${money(preview.interest)}`}
+                    {preview.first_cents === preview.last_cents
+                        ? `${installments} cuotas de ${money(preview.first_cents)}`
+                        : `Primera cuota ${money(preview.first_cents)}, última ${money(preview.last_cents)}`}
+                    {!!preview.interest_cents && ` · intereses ${money(preview.interest_cents)}`}
                 </p>
             )}
             <div className="flex justify-end gap-2 sm:col-span-3">

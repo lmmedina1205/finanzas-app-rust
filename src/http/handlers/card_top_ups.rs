@@ -34,7 +34,7 @@ pub async fn store(
     let Some(amount_cents) = money::parse_positive_cents(&form.amount) else {
         invalid!(amount => "Escribe un valor mayor que cero.");
     };
-    if form.topped_up_on > laravel::time::today() {
+    if form.topped_up_on > crate::clock::today() {
         invalid!(topped_up_on => "Registra la recarga cuando ya la hayas hecho.");
     }
 

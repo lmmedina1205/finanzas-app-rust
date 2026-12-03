@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '../../layouts/AuthLayout';
 
-export default function Login() {
-    const form = useForm({ email: '', password: '', remember: false });
+export default function Login({ canRegister }: { canRegister: boolean }) {
+    const form = useForm({ email: '', password: '', remember: true });
 
     return (
         <AuthLayout title="Iniciar sesión">
@@ -55,12 +55,14 @@ export default function Login() {
                     Entrar
                 </Button>
             </form>
-            <p className="mt-4 text-center text-sm">
-                ¿No tienes cuenta?{' '}
-                <Link href="/register" className="font-medium text-primary">
-                    Regístrate
-                </Link>
-            </p>
+            {canRegister && (
+                <p className="mt-4 text-center text-sm">
+                    ¿No tienes cuenta?{' '}
+                    <Link href="/register" className="font-medium text-primary">
+                        Regístrate
+                    </Link>
+                </p>
+            )}
         </AuthLayout>
     );
 }

@@ -26,11 +26,15 @@ pub struct SignUp {
     password: Password,
 }
 
-pub async fn create() -> Page {
-    inertia::render("Auth/Register", props! {})
+pub async fn create() -> laravel::Result<Page> {
+    ensure_open().await?;
+
+    Ok(inertia::render("Auth/Register", props! {}))
 }
 
 pub async fn store(auth: Auth<User>, Valid(form): Valid<SignUp>) -> laravel::Result<Redirect> {
+    ensure_open().await?;
+
     let user = create!(User {
         name: &form.name,
         email: &form.email,
@@ -41,4 +45,13 @@ pub async fn store(auth: Auth<User>, Valid(form): Valid<SignUp>) -> laravel::Res
     auth.login(&user).await?;
 
     Ok(Redirect::to("/"))
+}
+
+/// A personal app: only its first account can be registered.
+async fn ensure_open() -> laravel::Result<()> {
+    if User::query().exists().await? {
+        laravel::abort!(404);
+    }
+
+    Ok(())
 }

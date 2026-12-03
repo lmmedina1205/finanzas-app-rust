@@ -21,8 +21,10 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
-    inertia::render("Auth/Login", props! {})
+pub async fn create() -> laravel::Result<Page> {
+    let can_register = !User::query().exists().await?;
+
+    Ok(inertia::render("Auth/Login", props! { canRegister => can_register }))
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {

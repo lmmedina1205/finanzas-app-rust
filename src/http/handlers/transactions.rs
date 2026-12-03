@@ -12,13 +12,14 @@ use crate::models::{
     Card, CardKind, Category, Currency, InstallmentPlan, Kind, Method, Transaction, TransactionPolicy, User,
 };
 use crate::money;
-use crate::services::bank_rates;
+use crate::services::{bank_rates, exchange_rate};
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct TransactionForm {
     kind: Kind,
-    category: Category,
+    #[validate(required.message("Elige una categoría."))]
+    category: String,
     #[validate(required.message("Escribe un monto."))]
     amount: String,
     /// Only expenses may be paid in dollars.
@@ -55,38 +56,44 @@ pub enum Interest {
 #[derive(Serialize)]
 pub struct Filters {
     kind: Option<Kind>,
-    category: Option<Category>,
+    category: Option<String>,
 }
 
 pub async fn index(user: Authenticated<User>, Query(filters): Query<Filters>) -> laravel::Result<Page> {
-    let mut query =
-        Transaction::query().filter(Transaction::owned_by(&user) & Transaction::charged_by(laravel::time::today()));
+    // A purchase in instalments appears once, through its first charge...
+    let mut query = Transaction::query().filter(
+        Transaction::owned_by(&user)
+            & (Transaction::installment_plan_id.is_null() | Transaction::installment_number.eq(1)),
+    );
 
     if let Some(kind) = filters.kind {
         query = query.filter(Transaction::kind.eq(kind));
     }
-    if let Some(category) = filters.category {
-        query = query.filter(Transaction::category.eq(category));
+    if let Some(category) = &filters.category {
+        query = query.filter(Transaction::category.eq(category.clone()));
     }
 
     let transactions = query
-        .order_by(Transaction::occurred_on.desc())
+        .order_by(Transaction::purchased_on.desc())
         .order_by(Transaction::id.desc())
         .paginate(15)
         .await?
         .appends(&filters);
 
-    let cards = Card::owned_by(&user).await?;
+    let plans = InstallmentPlan::query()
+        .filter(InstallmentPlan::user_id.eq(user.id))
+        .get()
+        .await?;
 
     Ok(inertia::render(
         "Transactions/Index",
-        props! { transactions, filters, cards, bankRates => inertia::defer(bank_rates::latest) },
+        props! { transactions, filters, plans },
     ))
 }
 
 pub async fn store(user: Authenticated<User>, Valid(form): Valid<TransactionForm>) -> laravel::Result<Redirect> {
-    ensure_category_matches(&form)?;
-    let payment = payment(&form)?;
+    ensure_category_matches(&user, &form).await?;
+    let payment = payment(&form).await?;
     let card = card(&user, &form).await?;
 
     let installments = form.installments.unwrap_or(1);
@@ -100,13 +107,14 @@ pub async fn store(user: Authenticated<User>, Valid(form): Valid<TransactionForm
     create!(Transaction {
         user_id: user.id,
         kind: form.kind,
-        category: form.category,
+        category: form.category.clone(),
         amount_cents: payment.amount_cents,
         currency: payment.currency,
         usd_cents: payment.usd_cents,
         exchange_rate_cents: payment.exchange_rate_cents,
         description: form.description,
         occurred_on: form.occurred_on,
+        purchased_on: Some(form.occurred_on),
         card_id: card.map(|card| card.id),
         installment_plan_id: None::<i64>,
         installment_number: None::<i32>,
@@ -132,19 +140,20 @@ pub async fn update(
         invalid!(installments => "Para diferir a cuotas, registra la compra de nuevo.");
     }
 
-    ensure_category_matches(&form)?;
-    let payment = payment(&form)?;
+    ensure_category_matches(&user, &form).await?;
+    let payment = payment(&form).await?;
     let card_id = card(&user, &form).await?.map(|card| card.id);
 
     update!(transaction {
         kind: form.kind,
-        category: form.category,
+        category: form.category.clone(),
         amount_cents: payment.amount_cents,
         currency: payment.currency,
         usd_cents: payment.usd_cents,
         exchange_rate_cents: payment.exchange_rate_cents,
         description: form.description,
         occurred_on: form.occurred_on,
+        purchased_on: Some(form.occurred_on),
         card_id,
     })
     .await?;
@@ -168,8 +177,8 @@ pub async fn destroy(user: Authenticated<User>, transaction: Transaction) -> lar
     Ok(Redirect::back())
 }
 
-fn ensure_category_matches(form: &TransactionForm) -> laravel::Result<()> {
-    if form.category.is_income() != (form.kind == Kind::Income) {
+async fn ensure_category_matches(user: &User, form: &TransactionForm) -> laravel::Result<()> {
+    if !Category::accepts(user, &form.category, form.kind).await? {
         invalid!(category => "La categoría no corresponde al tipo de movimiento.");
     }
 
@@ -209,7 +218,7 @@ async fn store_in_installments(
         let plan = create!(InstallmentPlan {
             user_id: user.id,
             card_id: Some(card.id),
-            category: form.category,
+            category: form.category.clone(),
             description: form.description.clone(),
             total_cents: payment.amount_cents,
             installments,
@@ -229,7 +238,7 @@ async fn store_in_installments(
             create!(Transaction {
                 user_id: user.id,
                 kind: Kind::Expense,
-                category: form.category,
+                category: form.category.clone(),
                 amount_cents: charge.amount_cents,
                 interest_cents: charge.interest_cents,
                 currency: Currency::Cop,
@@ -237,6 +246,7 @@ async fn store_in_installments(
                 exchange_rate_cents: None::<i64>,
                 description: form.description.clone(),
                 occurred_on,
+                purchased_on: Some(form.occurred_on),
                 card_id: Some(card.id),
                 installment_plan_id: Some(plan.id),
                 installment_number: Some(number),
@@ -293,7 +303,7 @@ struct Payment {
     exchange_rate_cents: Option<i64>,
 }
 
-fn payment(form: &TransactionForm) -> laravel::Result<Payment> {
+async fn payment(form: &TransactionForm) -> laravel::Result<Payment> {
     let Some(amount) = money::parse_positive_cents(&form.amount) else {
         invalid!(amount => "Escribe un valor mayor que cero, por ejemplo 50.000.");
     };
@@ -313,7 +323,12 @@ fn payment(form: &TransactionForm) -> laravel::Result<Payment> {
         });
     }
 
-    let Some(rate) = form.exchange_rate.as_deref().and_then(money::parse_positive_cents) else {
+    // A blank rate means the official TRM of the purchase date...
+    let rate = match form.exchange_rate.as_deref() {
+        Some(typed) => money::parse_positive_cents(typed),
+        None => exchange_rate::on(form.occurred_on).await.map(|trm| trm.rate_cents),
+    };
+    let Some(rate) = rate else {
         invalid!(exchange_rate => "Escribe cuántos pesos costó cada dólar.");
     };
     let Some(amount_cents) = money::usd_to_cop(amount, rate) else {

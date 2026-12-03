@@ -2,8 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    budgets, card_payments, card_top_ups, cards, dashboard, goal_contributions, goals, installment_plans,
-    registrations, sessions, transactions,
+    budgets, card_payments, card_top_ups, cards, categories, dashboard, debt_payments, debts, exchange_rates,
+    goal_contributions, goals, installment_plans, purchase_previews, recurrings, registrations, reports, sessions,
+    simulator, transactions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -41,6 +42,26 @@ pub fn routes(route: &mut Router) {
         route.post("/goals/{goal}/contributions", goal_contributions::store);
 
         route.delete("/installment-plans/{installment_plan}", installment_plans::destroy);
+
+        route.get("/debts", debts::index);
+        route.post("/debts", debts::store);
+        route.delete("/debts/{debt}", debts::destroy);
+        route.post("/debts/{debt}/payments", debt_payments::store);
+
+        route.get("/recurring", recurrings::index);
+        route.post("/recurring", recurrings::store);
+        route.put("/recurring/{recurring}", recurrings::update);
+        route.delete("/recurring/{recurring}", recurrings::destroy);
+
+        route.get("/categories", categories::index);
+        route.post("/categories", categories::store);
+        route.put("/categories/{category}", categories::update);
+        route.delete("/categories/{category}", categories::destroy);
+        route.get("/reports", reports::show);
+
+        route.get("/simulator", simulator::show);
+        route.get("/exchange-rate", exchange_rates::show);
+        route.get("/purchase-preview", purchase_previews::show);
 
         route.get("/budgets", budgets::index);
         route.post("/budgets", budgets::store);

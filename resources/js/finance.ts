@@ -1,29 +1,19 @@
 import type { Bank } from './billing';
+import type { Franchise } from './components/FranchiseLogo';
 
 export type Kind = 'income' | 'expense';
 export type Currency = 'cop' | 'usd';
 
-export const categories = {
-    salary: { label: 'Salario', kind: 'income' },
-    other_income: { label: 'Otros ingresos', kind: 'income' },
-    food: { label: 'Alimentación', kind: 'expense' },
-    housing: { label: 'Vivienda', kind: 'expense' },
-    transport: { label: 'Transporte', kind: 'expense' },
-    utilities: { label: 'Servicios', kind: 'expense' },
-    health: { label: 'Salud', kind: 'expense' },
-    leisure: { label: 'Ocio', kind: 'expense' },
-    education: { label: 'Educación', kind: 'expense' },
-    other: { label: 'Otros', kind: 'expense' },
-} as const satisfies Record<string, { label: string; kind: Kind }>;
+/** A category's key, as stored on movements. */
+export type Category = string;
 
-export type Category = keyof typeof categories;
-
-export function categoriesOf(kind: Kind): Category[] {
-    return (Object.keys(categories) as Category[]).filter((category) => categories[category].kind === kind);
-}
-
-export function categoryOptions(list: Category[]) {
-    return list.map((category) => ({ value: category, label: categories[category].label }));
+export interface CategoryInfo {
+    id: number;
+    key: Category;
+    name: string;
+    kind: Kind;
+    color: string;
+    icon: string;
 }
 
 export interface Transaction {
@@ -39,6 +29,14 @@ export interface Transaction {
     card_id: number | null;
     installment_plan_id: number | null;
     installment_number: number | null;
+    purchased_on: string | null;
+}
+
+export interface Plan {
+    id: number;
+    total_cents: number;
+    installments: number;
+    annual_rate_bp: number | null;
 }
 
 export interface CardSummary {
@@ -46,6 +44,7 @@ export interface CardSummary {
     kind: 'debit' | 'credit';
     last_four: string;
     bank: Bank | null;
+    franchise: Franchise;
     cutoff_day: number | null;
     payment_day: number | null;
     name: string | null;

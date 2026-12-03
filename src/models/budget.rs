@@ -2,13 +2,13 @@ use laravel::auth::{Access, policy};
 use laravel::model::model;
 use laravel::time::Timestamp;
 
-use crate::models::{Category, User};
+use crate::models::User;
 
 #[model]
 pub struct Budget {
     pub id: i64,
     pub user_id: i64,
-    pub category: Category,
+    pub category: String,
     pub limit_cents: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,

@@ -1,3 +1,6 @@
+import type { Bank } from '../billing';
+import CardMark from './CardMark';
+import type { Franchise } from './FranchiseLogo';
 import Section from '@/components/Section';
 import { Progress } from '@/components/ui/progress';
 
@@ -8,6 +11,8 @@ export interface Funds {
     kind: 'debit' | 'credit';
     last_four: string;
     name: string | null;
+    bank: Bank | null;
+    franchise: Franchise;
     starting_cents: number;
     used_cents: number;
     remaining_cents: number;
@@ -47,7 +52,10 @@ export default function CardFunds({ funds }: { funds: Funds[] }) {
                 {funds.map((card) => (
                     <li key={card.card_id}>
                         <div className="mb-1 flex flex-wrap justify-between gap-2 text-sm">
-                            <span>{cardLabel(card)}</span>
+                            <span className="flex items-center gap-2">
+                                <CardMark bank={card.bank} franchise={card.franchise} />
+                                {cardLabel(card)}
+                            </span>
                             <span className="font-semibold tabular-nums">Quedan {money(card.remaining_cents)}</span>
                         </div>
                         <CardUsage card={card} />

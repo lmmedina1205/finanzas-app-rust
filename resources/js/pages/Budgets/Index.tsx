@@ -6,8 +6,9 @@ import Field from '@/components/Field';
 import Section from '@/components/Section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { categories, categoriesOf, categoryOptions, money } from '../../finance';
+import { money } from '../../finance';
 import type { Category, Transaction } from '../../finance';
+import { useCategories } from '../../hooks/use-categories';
 import AppLayout from '../../layouts/AppLayout';
 
 interface Props {
@@ -34,6 +35,7 @@ function monthName(month: string): string {
 }
 
 export default function Index({ budgets, months, purchases }: Props) {
+    const categories = useCategories();
     const fixedThisMonth = (category: Category) =>
         total(months[0].charges.filter((charge) => charge.category === category));
     return (
@@ -41,7 +43,12 @@ export default function Index({ budgets, months, purchases }: Props) {
             <h1 className="text-xl font-semibold text-slate-900">Presupuestos mensuales</h1>
 
             <Section title="Definir límite">
-                <Form action="/budgets" method="post" resetOnSuccess className="grid items-start gap-3 sm:grid-cols-3">
+                <Form
+                    action="/budgets"
+                    method="post"
+                    resetOnSuccess
+                    className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3"
+                >
                     {({ errors, processing }) => (
                         <>
                             <Field label="Categoría" error={errors.category}>
@@ -49,8 +56,8 @@ export default function Index({ budgets, months, purchases }: Props) {
                                     <Choice
                                         id={id}
                                         name="category"
-                                        defaultValue="food"
-                                        options={categoryOptions(categoriesOf('expense'))}
+                                        defaultValue={categories.first('expense')}
+                                        options={categories.options('expense')}
                                     />
                                 )}
                             </Field>
@@ -70,8 +77,9 @@ export default function Index({ budgets, months, purchases }: Props) {
                 <ul className="divide-y divide-slate-100">
                     {budgets.map((budget) => (
                         <li key={budget.id} className="flex items-center gap-4 py-3 text-sm">
+                            {categories.mark(budget.category)}
                             <div className="flex-1">
-                                <p className="text-slate-900">{categories[budget.category].label}</p>
+                                <p className="text-slate-900">{categories.name(budget.category)}</p>
                                 {fixedThisMonth(budget.category) > 0 && (
                                     <p
                                         className={`text-xs ${fixedThisMonth(budget.category) > budget.limit_cents ? 'text-destructive' : 'text-slate-500'}`}
@@ -85,7 +93,7 @@ export default function Index({ budgets, months, purchases }: Props) {
                             </div>
                             <span className="font-semibold tabular-nums">{money(budget.limit_cents)}</span>
                             <ConfirmDelete
-                                title={`¿Eliminar el presupuesto de ${categories[budget.category].label}?`}
+                                title={`¿Eliminar el presupuesto de ${categories.name(budget.category)}?`}
                                 onConfirm={() => router.delete(`/budgets/${budget.id}`, { preserveScroll: true })}
                             />
                         </li>

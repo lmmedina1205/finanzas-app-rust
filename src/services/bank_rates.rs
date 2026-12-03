@@ -114,3 +114,39 @@ async fn query<T: DeserializeOwned>(parameters: serde_json::Value) -> laravel::R
 
     Ok(response.json()?)
 }
+
+/// The legal ceiling (usury) for consumer credit: 1.5 times the certified current rate.
+pub async fn usury_cap() -> Option<i64> {
+    cache::remember("usury_cap", 24.hours(), fetch_usury_cap)
+        .await
+        .inspect_err(|error| tracing::warn!(?error, "the usury cap is unavailable"))
+        .ok()
+        .flatten()
+}
+
+#[derive(Deserialize)]
+struct Certified {
+    interes_bancario_corriente: String,
+}
+
+async fn fetch_usury_cap() -> laravel::Result<Option<i64>> {
+    let today = crate::clock::today();
+    let response = client::get("https://www.datos.gov.co/resource/pare-7x5i.json")
+        .query(json!({
+            "$where": format!("modalidad = 'CONSUMO Y ORDINARIO' AND vigencia_desde <= '{today}T00:00:00'"),
+            "$order": "vigencia_desde DESC",
+            "$limit": 1,
+        }))
+        .timeout(30.seconds())
+        .await?;
+    if !response.successful() {
+        laravel::abort!(502, "The rates source did not answer.");
+    }
+
+    let Some(row) = response.json::<Vec<Certified>>()?.into_iter().next() else {
+        return Ok(None);
+    };
+    let current: f64 = row.interes_bancario_corriente.trim_end_matches('%').parse()?;
+
+    Ok(Some((current * 150.0).round() as i64))
+}

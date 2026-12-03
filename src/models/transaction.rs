@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Category, User};
+use crate::models::User;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -27,7 +27,7 @@ pub struct Transaction {
     pub id: i64,
     pub user_id: i64,
     pub kind: Kind,
-    pub category: Category,
+    pub category: String,
     /// Always Colombian pesos, so totals never mix currencies.
     pub amount_cents: i64,
     pub currency: Currency,
@@ -41,6 +41,9 @@ pub struct Transaction {
     #[default]
     pub interest_cents: i64,
     pub occurred_on: Date,
+    /// The day of the purchase; `occurred_on` is when it is billed.
+    #[default]
+    pub purchased_on: Option<Date>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

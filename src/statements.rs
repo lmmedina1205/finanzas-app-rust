@@ -3,25 +3,29 @@
 use laravel::time::civil::Date;
 use serde::Serialize;
 
-use crate::models::{Card, CardKind, CardPayment, CardTopUp, Transaction, User};
+use crate::models::{Bank, Card, CardKind, CardPayment, CardTopUp, Franchise, Transaction, User};
 
 #[derive(Serialize)]
 pub struct Payment {
     card_id: i64,
     last_four: String,
     name: Option<String>,
-    cutoff_on: Date,
+    bank: Option<Bank>,
+    franchise: Franchise,
+    pub cutoff_on: Date,
     due_on: Date,
     /// Still unpaid.
-    total_cents: i64,
+    pub total_cents: i64,
 }
 
 #[derive(Serialize)]
 pub struct Funds {
     card_id: i64,
-    kind: CardKind,
+    pub kind: CardKind,
     last_four: String,
     name: Option<String>,
+    bank: Option<Bank>,
+    franchise: Franchise,
     /// The amount registered on the card plus its top-ups, before any purchase.
     starting_cents: i64,
     /// Unpaid capital, instalments not yet billed included; interest doesn't use the limit.
@@ -60,6 +64,8 @@ pub async fn upcoming(user: &User, cards: &[Card]) -> laravel::Result<Vec<Paymen
                     card_id: card.id,
                     last_four: card.last_four.clone(),
                     name: card.name.clone(),
+                    bank: card.bank,
+                    franchise: card.franchise,
                     cutoff_on: statement.cutoff_on,
                     due_on: statement.due_on,
                     total_cents: charge.owed_cents,
@@ -105,6 +111,8 @@ pub async fn funds(user: &User, cards: &[Card]) -> laravel::Result<Vec<Funds>> {
             kind: card.kind,
             last_four: card.last_four.clone(),
             name: card.name.clone(),
+            bank: card.bank,
+            franchise: card.franchise,
             starting_cents,
             used_cents,
             remaining_cents: starting_cents - used_cents,

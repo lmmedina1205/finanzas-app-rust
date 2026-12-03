@@ -8,6 +8,8 @@ import CardPayments from '@/components/CardPayments';
 import type { CardPayment } from '@/components/CardPayments';
 import CardTopUps from '@/components/CardTopUps';
 import type { CardTopUp } from '@/components/CardTopUps';
+import BankBadge from '@/components/BankBadge';
+import CardArt from '@/components/CardArt';
 import ConfirmDelete from '@/components/ConfirmDelete';
 import Field from '@/components/Field';
 import FranchiseLogo, { franchises } from '@/components/FranchiseLogo';
@@ -18,7 +20,10 @@ import { Input } from '@/components/ui/input';
 import UpcomingPayments from '@/components/UpcomingPayments';
 import type { Payment } from '@/components/UpcomingPayments';
 
-import { banks, statementFor } from '../../billing';
+import { banks } from '../../billing';
+import { useJson } from '../../hooks/use-json';
+import { previewUrl } from '../../preview';
+import type { Preview } from '../../preview';
 import type { Bank } from '../../billing';
 import { amountInput, cardLabel, money, shortDate, today } from '../../finance';
 import AppLayout from '../../layouts/AppLayout';
@@ -69,7 +74,7 @@ export default function Index({ cards, payments, funds, history, topUps }: Props
 
             <UpcomingPayments payments={payments} />
 
-            <div className="grid items-start gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 {cards.map((card) =>
                     editing === card.id ? (
                         <div key={card.id} className="sm:col-span-2">
@@ -79,24 +84,21 @@ export default function Index({ cards, payments, funds, history, topUps }: Props
                         </div>
                     ) : (
                         <Section key={card.id} title={cardLabel(card)}>
-                            <div className="mb-3 flex items-center gap-2 text-sm">
-                                <FranchiseLogo franchise={card.franchise} />
-                                {card.name && `${kinds[card.kind]} · `}
-                                {franchises[card.franchise]}
-                                {card.bank && ` · ${banks[card.bank]}`}
-                            </div>
+                            <CardArt
+                                bank={card.bank}
+                                franchise={card.franchise}
+                                kind={card.kind}
+                                lastFour={card.last_four}
+                                availableCents={
+                                    funds.find((row) => row.card_id === card.id)?.remaining_cents ??
+                                    card.available_cents
+                                }
+                            />
                             {(!card.bank || (card.kind === 'credit' && !card.cutoff_day)) && (
                                 <p className="text-destructive mb-2 text-xs">
                                     Edita la tarjeta para completar el banco y las fechas.
                                 </p>
                             )}
-                            <p className="text-xs text-slate-500">Disponible</p>
-                            <p className="text-2xl font-semibold text-slate-900 tabular-nums">
-                                {money(
-                                    funds.find((row) => row.card_id === card.id)?.remaining_cents ??
-                                        card.available_cents,
-                                )}
-                            </p>
                             <p className="text-xs text-slate-500">
                                 {card.kind === 'credit'
                                     ? `De ${money(card.available_cents)} registrados, menos compras y más pagos`
@@ -150,7 +152,7 @@ export default function Index({ cards, payments, funds, history, topUps }: Props
                                     Editar
                                 </Button>
                                 <ConfirmDelete
-                                    title={`¿Eliminar la tarjeta terminada en ${card.last_four}?`}
+                                    title={`¿Eliminar la tarjeta terminada en ${card.last_four}? Solo se puede si no tiene movimientos.`}
                                     onConfirm={() => router.delete(`/cards/${card.id}`, { preserveScroll: true })}
                                 />
                             </div>
@@ -182,10 +184,15 @@ function CardForm({ card, onDone }: { card?: Card; onDone?: () => void }) {
     const years = Array.from({ length: 15 }, (_, index) => String(thisYear + index));
     if (card && !years.includes(card.expires_on.slice(0, 4))) years.unshift(card.expires_on.slice(0, 4));
 
-    const example =
+    const example = useJson<Preview>(
         form.data.kind === 'credit' && form.data.cutoff_day && Number(form.data.payment_day) >= 1
-            ? statementFor(today(), Number(form.data.cutoff_day), Number(form.data.payment_day))
-            : null;
+            ? previewUrl({
+                  purchased_on: today(),
+                  cutoff_day: form.data.cutoff_day,
+                  payment_day: form.data.payment_day,
+              })
+            : null,
+    );
 
     function submit(event: { preventDefault(): void }) {
         event.preventDefault();
@@ -203,7 +210,7 @@ function CardForm({ card, onDone }: { card?: Card; onDone?: () => void }) {
     }
 
     return (
-        <form onSubmit={submit} className="grid items-start gap-3 sm:grid-cols-3">
+        <form onSubmit={submit} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
             <Field label="Nombre (opcional)" error={form.errors.name}>
                 {(id) => (
                     <Input
@@ -235,7 +242,11 @@ function CardForm({ card, onDone }: { card?: Card; onDone?: () => void }) {
                         placeholder="Elige el banco"
                         value={form.data.bank}
                         onValueChange={(value) => form.setData('bank', value as Bank)}
-                        options={(Object.keys(banks) as Bank[]).map((bank) => ({ value: bank, label: banks[bank] }))}
+                        options={(Object.keys(banks) as Bank[]).map((bank) => ({
+                            value: bank,
+                            label: banks[bank],
+                            icon: <BankBadge bank={bank} />,
+                        }))}
                     />
                 )}
             </Field>
@@ -347,10 +358,10 @@ function CardForm({ card, onDone }: { card?: Card; onDone?: () => void }) {
                             />
                         )}
                     </Field>
-                    {example && (
+                    {example?.statement && (
                         <p className="bg-muted rounded-md px-3 py-2 text-sm sm:col-span-3">
-                            Lo que compres hoy se factura el {shortDate(example.cutoffOn)} y lo pagas máximo el{' '}
-                            {shortDate(example.dueOn)}.
+                            Lo que compres hoy se factura el {shortDate(example.statement.cutoff_on)} y lo pagas máximo
+                            el {shortDate(example.statement.due_on)}.
                         </p>
                     )}
                 </>

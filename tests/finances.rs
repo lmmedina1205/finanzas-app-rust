@@ -1,8 +1,6 @@
 use app::models::CardPayment;
 use app::models::Method;
-use app::models::{
-    Bank, Budget, Card, CardKind, Category, Currency, Franchise, Goal, InstallmentPlan, Kind, Transaction, User,
-};
+use app::models::{Bank, Budget, Card, CardKind, Currency, Franchise, Goal, InstallmentPlan, Kind, Transaction, User};
 use app::money::{parse_cents, schedule, usd_to_cop};
 use laravel::http::client;
 use laravel::model::create;
@@ -86,7 +84,7 @@ async fn users_record_expenses_and_see_them_on_the_dashboard(app: Application) -
         .assert_ok()
         .assert_inertia()
         .component("Dashboard")
-        .equals("balance", -4590)
+        .equals("own_money", -4590)
         .equals("totals.expense", 4590)
         .has_count("history", 6)
         .equals("history.5.month", "2026-12")
@@ -107,7 +105,7 @@ async fn users_cannot_touch_other_peoples_transactions(app: Application) -> lara
     let transaction = create!(Transaction {
         user_id: owner.id,
         kind: Kind::Expense,
-        category: Category::Food,
+        category: "food",
         amount_cents: 100,
         currency: Currency::Cop,
         description: "Café",
@@ -130,6 +128,7 @@ async fn users_cannot_touch_other_peoples_transactions(app: Application) -> lara
 
 #[laravel::test]
 async fn dollar_expenses_are_stored_in_pesos(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("datos.gov.co/*", 503);
     let user = user().await?;
     let mut form = vec![
         ("kind", "expense"),
@@ -252,7 +251,7 @@ async fn interest_free_purchases_become_fixed_monthly_charges(app: Application) 
         .await
         .assert_inertia()
         // The whole purchase uses the card's funds at once, not just the first instalment.
-        .equals("balance", -10_000_000)
+        .equals("credit_available", -10_000_000)
         .equals("cash", 0)
         .equals("funds.0.used_cents", 10_000_000)
         .equals("spending.0.fixed", 3_333_334);
@@ -484,7 +483,7 @@ async fn paying_the_card_frees_its_limit(app: Application) -> laravel::Result<()
     create!(Transaction {
         user_id: user.id,
         kind: Kind::Expense,
-        category: Category::Food,
+        category: "food",
         amount_cents: 400_000,
         currency: Currency::Cop,
         description: "Mercado",
@@ -506,7 +505,7 @@ async fn paying_the_card_frees_its_limit(app: Application) -> laravel::Result<()
         .await
         .assert_inertia()
         .equals("funds.0.used_cents", 300_000)
-        .equals("balance", 700_000)
+        .equals("credit_available", 700_000)
         .equals("payments.0.total_cents", 300_000);
 
     Ok(())
@@ -545,7 +544,300 @@ async fn rechargeable_cards_can_be_topped_up(app: Application) -> laravel::Resul
         .await
         .assert_inertia()
         .equals("funds.0.remaining_cents", 5_000_000)
-        .equals("balance", 5_000_000);
+        .equals("own_money", 5_000_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn today_is_the_date_in_colombia(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-02T02:00:00Z".parse::<laravel::time::Timestamp>()?);
+    assert_eq!(app::clock::today(), date(2026, 12, 1));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn registration_closes_after_the_first_account(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.get("/register").await.assert_not_found();
+    app.post("/register")
+        .form([
+            ("name", "Otra"),
+            ("email", "otra@example.com"),
+            ("password", "secreto-123"),
+            ("password_confirmation", "secreto-123"),
+        ])
+        .await
+        .assert_not_found();
+    assert_eq!(User::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn debts_are_paid_off_in_parts(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.post("/debts")
+        .acting_as(&user)
+        .form([
+            ("direction", "owed_to_me"),
+            ("person", "Carlos"),
+            ("amount", "100.000"),
+            ("borrowed_on", "2026-12-01"),
+        ])
+        .await;
+    let debt = app::models::Debt::query()
+        .get()
+        .await?
+        .into_iter()
+        .next()
+        .expect("a debt");
+    let url = format!("/debts/{}/payments", debt.id);
+
+    app.post(url.clone())
+        .acting_as(&user)
+        .form([("amount", "40.000")])
+        .await;
+    app.post(url).acting_as(&user).form([("amount", "90.000")]).await;
+
+    app.get("/debts")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Debts/Index")
+        .equals("debts.0.remaining_cents", 6_000_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_simulator_adds_interest_and_fees(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    app.get("/simulator?kind=loan&amount=1.000.000&months=1&rate=2&period=monthly&fee=10.000")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Simulator")
+        .satisfies("outcome.interest_cents", |cents: i64| (cents - 2_000_000).abs() < 1_000)
+        .equals("outcome.fee_cents", 1_000_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn cards_with_history_cannot_be_deleted(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.post("/cards")
+        .acting_as(&user)
+        .form([
+            ("kind", "debit"),
+            ("bank", "nequi"),
+            ("franchise", "visa"),
+            ("last_four", "1111"),
+            ("available", "100.000"),
+            ("expiry_month", "5"),
+            ("expiry_year", "2030"),
+        ])
+        .await;
+    let card = Card::query().get().await?.into_iter().next().expect("a card");
+    create!(Transaction {
+        user_id: user.id,
+        kind: Kind::Expense,
+        category: "food",
+        amount_cents: 100,
+        currency: Currency::Cop,
+        description: "Café",
+        occurred_on: date(2026, 12, 1),
+        card_id: Some(card.id),
+        installment_plan_id: None::<i64>,
+        installment_number: None::<i32>,
+    })
+    .await?;
+
+    app.delete(format!("/cards/{}", card.id)).acting_as(&user).await;
+    assert_eq!(Card::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn dollar_purchases_default_to_the_official_rate(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "datos.gov.co/resource/32sa-8pi3.json*",
+        json!([
+            { "valor": "3500.50", "vigenciadesde": "2026-12-01T00:00:00.000" },
+            { "valor": "3490.00", "vigenciadesde": "2026-11-28T00:00:00.000" },
+        ]),
+    );
+    let user = user().await?;
+
+    app.get("/exchange-rate?date=2026-12-01")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "rate_cents": 350_050, "valid_from": "2026-12-01", "previous_cents": 349_000 }));
+    app.post("/transactions")
+        .acting_as(&user)
+        .form([
+            ("kind", "expense"),
+            ("category", "leisure"),
+            ("amount", "10"),
+            ("currency", "usd"),
+            ("description", "Juego"),
+            ("occurred_on", "2026-12-01"),
+        ])
+        .await;
+    let saved = Transaction::query()
+        .get()
+        .await?
+        .into_iter()
+        .next()
+        .expect("a purchase");
+    assert_eq!(saved.amount_cents, 3_500_500);
+    assert_eq!(saved.purchased_on, Some(date(2026, 12, 1)));
+
+    app.get(
+        "/purchase-preview?cutoff_day=15&payment_day=3&purchased_on=2026-12-16&amount=300&installments=3&charged=false",
+    )
+    .acting_as(&user)
+    .await
+    .assert_ok()
+    .assert_json(json!({
+        "statement": { "cutoff_on": "2027-01-15", "due_on": "2027-02-03" },
+        "first_cents": 10_000,
+        "last_cents": 10_000,
+        "interest_cents": 0,
+        "average_bp": null,
+    }));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn categories_can_be_changed_and_removed_without_losing_movements(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.post("/categories")
+        .acting_as(&user)
+        .form([
+            ("name", "Mascotas"),
+            ("kind", "expense"),
+            ("color", "#ff0000"),
+            ("icon", "paw"),
+        ])
+        .await;
+    let pets = app::models::Category::of(&user)
+        .await?
+        .into_iter()
+        .find(|category| category.name == "Mascotas")
+        .expect("the new category");
+
+    app.post("/transactions")
+        .acting_as(&user)
+        .form([
+            ("kind", "expense"),
+            ("category", pets.key.as_str()),
+            ("amount", "20.000"),
+            ("currency", "cop"),
+            ("description", "Concentrado"),
+            ("occurred_on", "2026-12-01"),
+        ])
+        .await;
+    app.get("/reports?from=2026-11&to=2026-12")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Reports")
+        .equals("totals.0.category", pets.key.clone())
+        .equals("totals.0.total", 2_000_000)
+        .equals("months.1.total", 2_000_000);
+
+    let url = format!("/categories/{}", pets.id);
+    app.put(url.clone())
+        .acting_as(&user)
+        .form([("name", "Perro"), ("color", "#00ff00"), ("icon", "dog")])
+        .await;
+    app.delete(url.clone()).acting_as(&user).await;
+    assert!(
+        app::models::Category::of(&user)
+            .await?
+            .iter()
+            .any(|category| category.name == "Perro" && category.icon == "dog")
+    );
+
+    app.delete(url).acting_as(&user).form([("move_to", "other")]).await;
+    assert!(
+        app::models::Category::of(&user)
+            .await?
+            .iter()
+            .all(|category| category.id != pets.id)
+    );
+    let moved = Transaction::query()
+        .get()
+        .await?
+        .into_iter()
+        .next()
+        .expect("the movement");
+    assert_eq!(moved.category, "other");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn repeating_movements_are_recorded_once_when_due(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-12-02T12:00:00Z".parse::<laravel::time::Timestamp>()?);
+    let user = user().await?;
+    let add = |kind, category, amount, next_on| {
+        [
+            ("kind", kind),
+            ("category", category),
+            ("description", "Fijo"),
+            ("amount", amount),
+            ("next_on", next_on),
+        ]
+    };
+    app.post("/recurring")
+        .acting_as(&user)
+        .form(add("income", "salary", "3.000.000", "2026-12-30"))
+        .await;
+    app.post("/recurring")
+        .acting_as(&user)
+        .form(add("expense", "housing", "1.000.000", "2026-12-05"))
+        .await;
+
+    app.get("/")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("free.income_cents", 300_000_000)
+        .equals("free.fixed_cents", 100_000_000)
+        .equals("free.free_cents", 200_000_000)
+        .equals("free.days_left", 30);
+    assert_eq!(Transaction::query().count().await?, 0);
+
+    app.travel_to("2027-02-10T12:00:00Z".parse::<laravel::time::Timestamp>()?);
+    app.get("/").acting_as(&user).await.assert_ok();
+    app.get("/").acting_as(&user).await.assert_ok();
+
+    let dates: Vec<_> = Transaction::query()
+        .order_by(Transaction::occurred_on.asc())
+        .get()
+        .await?
+        .iter()
+        .map(|movement| movement.occurred_on)
+        .collect();
+    assert_eq!(
+        dates,
+        [
+            date(2026, 12, 5),
+            date(2026, 12, 30),
+            date(2027, 1, 5),
+            date(2027, 1, 30),
+            date(2027, 2, 5)
+        ]
+    );
 
     Ok(())
 }

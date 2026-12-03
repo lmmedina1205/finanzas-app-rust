@@ -7,7 +7,7 @@ use laravel::time::civil::date;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::models::{Budget, BudgetPolicy, Category, InstallmentPlan, Transaction, User};
+use crate::models::{Budget, BudgetPolicy, Category, InstallmentPlan, Kind, Transaction, User};
 use crate::money;
 
 /// How many months of fixed instalments to project, starting with the current one.
@@ -31,7 +31,8 @@ struct Purchase {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct BudgetForm {
-    category: Category,
+    #[validate(required.message("Elige una categoría."))]
+    category: String,
     #[validate(required.message("Escribe un monto."))]
     amount: String,
 }
@@ -50,7 +51,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 }
 
 async fn upcoming_charges(user: &User) -> laravel::Result<Vec<Month>> {
-    let today = laravel::time::today();
+    let today = crate::clock::today();
     let start = date(today.year(), today.month(), 1);
 
     let mut months = Vec::new();
@@ -77,7 +78,7 @@ async fn upcoming_charges(user: &User) -> laravel::Result<Vec<Month>> {
 
 /// Instalment purchases that still have charges to come.
 async fn purchases(user: &User) -> laravel::Result<Vec<Purchase>> {
-    let today = laravel::time::today();
+    let today = crate::clock::today();
     let plans = InstallmentPlan::query()
         .filter(InstallmentPlan::user_id.eq(user.id))
         .order_by(InstallmentPlan::id.desc())
@@ -112,7 +113,7 @@ pub async fn store(user: Authenticated<User>, Valid(form): Valid<BudgetForm>) ->
     let Some(limit_cents) = money::parse_positive_cents(&form.amount) else {
         invalid!(amount => "Escribe un valor mayor que cero, por ejemplo 500.000.");
     };
-    if form.category.is_income() {
+    if !Category::accepts(&user, &form.category, Kind::Expense).await? {
         invalid!(category => "Los presupuestos son solo para gastos.");
     }
 

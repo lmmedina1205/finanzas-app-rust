@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Category, User};
+use crate::models::User;
 
 /// How a bank spreads a purchase that charges interest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -23,7 +23,7 @@ pub struct InstallmentPlan {
     pub id: i64,
     pub user_id: i64,
     pub card_id: Option<i64>,
-    pub category: Category,
+    pub category: String,
     pub description: String,
     pub total_cents: i64,
     pub installments: i32,

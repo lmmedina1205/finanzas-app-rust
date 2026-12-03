@@ -76,7 +76,7 @@ impl Bank {
 }
 
 /// One billing cycle: purchases up to `cutoff_on` are paid by `due_on`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Statement {
     pub cutoff_on: Date,
     pub due_on: Date,
@@ -108,19 +108,7 @@ impl Card {
         if self.kind != CardKind::Credit {
             return None;
         }
-        let (cutoff_day, payment_day) = (self.cutoff_day?, self.payment_day?);
-
-        let mut cutoff_on = day_of_month(day, cutoff_day);
-        if day > cutoff_on {
-            cutoff_on = day_of_month(next_month(day), cutoff_day);
-        }
-
-        let mut due_on = day_of_month(cutoff_on, payment_day);
-        if due_on <= cutoff_on {
-            due_on = day_of_month(next_month(cutoff_on), payment_day);
-        }
-
-        Some(Statement { cutoff_on, due_on })
+        Some(billing_statement(self.cutoff_day?, self.payment_day?, day))
     }
 
     pub async fn owned_by(user: &User) -> laravel::Result<Vec<Card>> {
@@ -132,14 +120,29 @@ impl Card {
     }
 }
 
+/// The cycle that bills a purchase made on `day`, and the date to pay it by.
+pub fn billing_statement(cutoff_day: i32, payment_day: i32, day: Date) -> Statement {
+    let mut cutoff_on = day_of_month(day, cutoff_day);
+    if day > cutoff_on {
+        cutoff_on = day_of_month(next_month(day), cutoff_day);
+    }
+
+    let mut due_on = day_of_month(cutoff_on, payment_day);
+    if due_on <= cutoff_on {
+        due_on = day_of_month(next_month(cutoff_on), payment_day);
+    }
+
+    Statement { cutoff_on, due_on }
+}
+
 /// `day` within the month of `month`, or its last day when the month is shorter.
-fn day_of_month(month: Date, day: i32) -> Date {
+pub fn day_of_month(month: Date, day: i32) -> Date {
     let day = day.clamp(1, i32::from(month.days_in_month())) as i8;
 
     date(month.year(), month.month(), day)
 }
 
-fn next_month(day: Date) -> Date {
+pub fn next_month(day: Date) -> Date {
     day.first_of_month().saturating_add(Span::new().months(1))
 }
 

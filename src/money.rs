@@ -59,7 +59,7 @@ pub fn split(total_cents: i64, parts: i32) -> impl Iterator<Item = i64> {
     (0..parts).map(move |index| base + i64::from(index < extra))
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, serde::Serialize)]
 pub struct Charge {
     pub amount_cents: i64,
     pub interest_cents: i64,

@@ -22,8 +22,9 @@ import {
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
 
-import { categories, money } from '../finance';
+import { money } from '../finance';
 import type { Category } from '../finance';
+import { useCategories } from '../hooks/use-categories';
 
 export interface MonthTotals {
     month: string;
@@ -37,8 +38,6 @@ const flows = {
 } satisfies ChartConfig;
 
 const result = { net: { label: 'Resultado del mes', color: '#0f172a' } } satisfies ChartConfig;
-
-const palette = ['#047857', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
 
 const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString('es', { month: 'short' });
 
@@ -69,20 +68,22 @@ export default function PerformanceCharts({
     history: MonthTotals[];
     spending: { category: Category; spent: number }[];
 }) {
+    const categories = useCategories();
     const nets = history.map((row) => ({ month: row.month, net: row.income - row.expense }));
     const slices = spending
         .filter((row) => row.spent > 0)
-        .map((row, index) => ({
-            name: categories[row.category].label,
+        .map((row) => ({
+            key: row.category,
+            name: categories.name(row.category),
             value: row.spent,
-            color: palette[index % palette.length],
+            color: categories.color(row.category),
         }));
     const total = slices.reduce((sum, slice) => sum + slice.value, 0);
 
     return (
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <Section title="Ingresos y gastos (6 meses)">
-                <ChartContainer config={flows} className="h-60 w-full">
+                <ChartContainer config={flows} className="aspect-auto h-60 w-full min-w-0">
                     <BarChart accessibilityLayer data={history}>
                         <CartesianGrid vertical={false} />
                         <XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} />
@@ -96,7 +97,7 @@ export default function PerformanceCharts({
             </Section>
 
             <Section title="Resultado por mes (ingresos − gastos)">
-                <ChartContainer config={result} className="h-60 w-full">
+                <ChartContainer config={result} className="aspect-auto h-60 w-full min-w-0">
                     <LineChart accessibilityLayer data={nets} margin={{ top: 8, right: 8 }}>
                         <CartesianGrid vertical={false} />
                         <XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} />
@@ -109,10 +110,10 @@ export default function PerformanceCharts({
             </Section>
 
             {slices.length > 0 && (
-                <div className="lg:col-span-2">
+                <div className="min-w-0 lg:col-span-2">
                     <Section title="En qué se fue la plata este mes">
-                        <div className="grid items-center gap-4 sm:grid-cols-2">
-                            <ChartContainer config={{}} className="h-52 w-full">
+                        <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
+                            <ChartContainer config={{}} className="aspect-auto h-52 w-full min-w-0">
                                 <PieChart>
                                     {tooltip(Object.fromEntries(slices.map((s) => [s.name, { label: s.name }])))}
                                     <Pie data={slices} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90}>
@@ -125,7 +126,7 @@ export default function PerformanceCharts({
                             <ul className="space-y-2 text-sm">
                                 {slices.map((slice) => (
                                     <li key={slice.name} className="flex items-center gap-2">
-                                        <span className="size-3 rounded-sm" style={{ background: slice.color }} />
+                                        {categories.mark(slice.key, 'size-6')}
                                         <span className="flex-1">{slice.name}</span>
                                         <span className="tabular-nums">{money(slice.value)}</span>
                                         <span className="w-12 text-right text-slate-500 tabular-nums">

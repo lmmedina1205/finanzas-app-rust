@@ -5,8 +5,9 @@ use laravel::time::Span;
 use laravel::time::civil::{Date, date};
 use serde::Serialize;
 
-use crate::models::{Budget, Card, CardPayment, CardTopUp, Category, Kind, Source, Transaction, User};
-use crate::services::bank_rates;
+use crate::free_to_spend;
+use crate::models::{Budget, Card, CardKind, CardPayment, CardTopUp, Kind, Source, Transaction, User};
+use crate::services::exchange_rate;
 use crate::statements;
 
 #[laravel::query]
@@ -30,7 +31,7 @@ struct MonthTotals {
 
 #[derive(Serialize)]
 struct Spending {
-    category: Category,
+    category: String,
     spent: i64,
     /// The part of `spent` that is a fixed instalment.
     fixed: i64,
@@ -43,7 +44,7 @@ pub async fn show(user: Authenticated<User>, Query(period): Query<Period>) -> la
         .month
         .and_then(|month| format!("{month}-01").parse::<Date>().ok())
         .unwrap_or_else(|| {
-            let today = laravel::time::today();
+            let today = crate::clock::today();
             date(today.year(), today.month(), 1)
         });
 
@@ -76,11 +77,21 @@ pub async fn show(user: Authenticated<User>, Query(period): Query<Period>) -> la
     let funds = statements::funds(&user, &cards).await?;
     // Card purchases already came out of each card's funds, so only the rest moves the cash...
     let cash = cash(&user).await?;
-    let balance = cash + funds.iter().map(|card| card.remaining_cents).sum::<i64>();
+    // Money of one's own, what the cards are owed and the unused credit are never added together...
+    let of_kind = |kind| funds.iter().filter(move |card| card.kind == kind);
+    let own_money = cash + of_kind(CardKind::Debit).map(|card| card.remaining_cents).sum::<i64>();
+    let owed: i64 = of_kind(CardKind::Credit).map(|card| card.owed_cents).sum();
+    let credit_available: i64 = of_kind(CardKind::Credit).map(|card| card.remaining_cents).sum();
+    let has_income = Transaction::query()
+        .filter(Transaction::owned_by(&user) & Transaction::kind.eq(Kind::Income))
+        .exists()
+        .await?;
+
+    let free = free_to_spend::this_month(&user, &cards, &payments, own_money).await?;
 
     Ok(inertia::render(
         "Dashboard",
-        props! { month, history, balance, cash, funds, totals, spending, recent, cards, payments, bankRates => inertia::defer(bank_rates::latest) },
+        props! { free, month, history, own_money, owed, credit_available, has_income, cash, funds, totals, spending, recent, payments, dollar => inertia::defer(async || exchange_rate::on(crate::clock::today()).await) },
     ))
 }
 
@@ -121,7 +132,7 @@ async fn cash(user: &User) -> laravel::Result<i64> {
             .filter(
                 Transaction::owned_by(user)
                     & Transaction::kind.eq(kind)
-                    & Transaction::charged_by(laravel::time::today())
+                    & Transaction::charged_by(crate::clock::today())
                     & (Transaction::kind.eq(Kind::Income) | Transaction::card_id.is_null()),
             )
             .sum(Transaction::amount_cents)
@@ -149,7 +160,7 @@ fn spending_by_category(transactions: &[Transaction], budgets: &[Budget]) -> Vec
     let mut spending: Vec<Spending> = budgets
         .iter()
         .map(|budget| Spending {
-            category: budget.category,
+            category: budget.category.clone(),
             spent: 0,
             fixed: 0,
             limit: Some(budget.limit_cents),
@@ -172,7 +183,7 @@ fn spending_by_category(transactions: &[Transaction], budgets: &[Budget]) -> Vec
                 row.fixed += fixed;
             }
             None => spending.push(Spending {
-                category: transaction.category,
+                category: transaction.category.clone(),
                 spent: transaction.amount_cents,
                 fixed,
                 limit: None,

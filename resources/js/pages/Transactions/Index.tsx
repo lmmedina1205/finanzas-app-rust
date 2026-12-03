@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 
 import TransactionForm from '../../components/TransactionForm';
 import TransactionRow from '../../components/TransactionRow';
-import { categories, categoriesOf, categoryOptions } from '../../finance';
-import type { Category, Kind, Transaction } from '../../finance';
+import type { Category, Kind, Plan, Transaction } from '../../finance';
+import { useCategories } from '../../hooks/use-categories';
 import AppLayout from '../../layouts/AppLayout';
 
 interface Props {
@@ -21,9 +21,10 @@ interface Props {
         next_page_url: string | null;
     };
     filters: { kind: Kind | null; category: Category | null };
+    plans: Plan[];
 }
 
-export default function Index({ transactions, filters }: Props) {
+export default function Index({ transactions, filters, plans }: Props) {
     const [editing, setEditing] = useState<number | null>(null);
 
     function filter(changes: Partial<Props['filters']>) {
@@ -35,15 +36,11 @@ export default function Index({ transactions, filters }: Props) {
         router.delete(`/transactions/${transaction.id}`, { preserveScroll: true });
     }
 
-    const options = filters.kind ? categoriesOf(filters.kind) : (Object.keys(categories) as Category[]);
+    const categories = useCategories();
 
     return (
         <AppLayout title="Movimientos">
             <h1 className="text-xl font-semibold text-slate-900">Movimientos</h1>
-
-            <Section title="Nuevo movimiento">
-                <TransactionForm />
-            </Section>
 
             <Section>
                 <div className="mb-2 flex flex-wrap gap-3">
@@ -65,7 +62,7 @@ export default function Index({ transactions, filters }: Props) {
                         className="w-52"
                         value={filters.category ?? 'all'}
                         onValueChange={(value) => filter({ category: value === 'all' ? null : (value as Category) })}
-                        options={[{ value: 'all', label: 'Todas las categorías' }, ...categoryOptions(options)]}
+                        options={[{ value: 'all', label: 'Todas las categorías' }, ...categories.options(filters.kind)]}
                     />
                 </div>
 
@@ -80,7 +77,11 @@ export default function Index({ transactions, filters }: Props) {
                                 <TransactionForm transaction={transaction} onDone={() => setEditing(null)} />
                             </div>
                         ) : (
-                            <TransactionRow key={transaction.id} transaction={transaction}>
+                            <TransactionRow
+                                key={transaction.id}
+                                transaction={transaction}
+                                plan={plans.find((plan) => plan.id === transaction.installment_plan_id)}
+                            >
                                 {transaction.installment_plan_id === null ? (
                                     <div className="flex gap-1">
                                         <Button

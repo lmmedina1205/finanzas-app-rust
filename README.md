@@ -1,34 +1,41 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Finanzas
 
-## About Laravel
+App personal de finanzas en pesos colombianos, hecha con Rust (Laravel for Rust), Inertia, React y shadcn/ui.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## Qué hace
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+- Movimientos en pesos o dólares (TRM oficial) y presupuestos mensuales.
+- Categorías propias e informes de gastos por categoría y periodo.
+- Movimientos fijos que se registran solos cada mes y cálculo de cuánto puedes gastar.
+- Tarjetas débito, recargables y de crédito: corte, fecha de pago, cuotas con o sin interés, pagos y recargas.
+- Objetivos de ahorro, libreta de deudas y simulador de avances y préstamos.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Desarrollo
 
-## Learning Laravel
+Con Herd, abre http://finanzas-app.test.
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+    cargo test
+    cargo clippy --all-targets
+    npm run check && npm run types:check
+    laravel migrate
 
-## Code of Conduct
+## Usarla en el iPhone
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+    scripts/mac.sh red                              # misma Wi-Fi, sin cifrar
+    scripts/mac.sh https://tu-mac.tu-red.ts.net     # con Tailscale
 
-## Security Vulnerabilities
+Después de cualquier cambio, detén el script y ejecútalo de nuevo.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Copias de seguridad
 
-## License
+    scripts/backup.sh    # copia ahora a iCloud Drive (conserva las últimas 30)
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`scripts/mac.sh` también la hace al arrancar y cada 24 horas mientras está corriendo. macOS no deja que una tarea programada lea la carpeta Documentos, así que sin el script corriendo no hay copias automáticas.
+
+Para restaurar, detén la app y reemplaza `storage/app/database.sqlite` por una de las copias.
+
+## Fuentes externas
+
+datos.gov.co (Superintendencia Financiera): TRM, tasas promedio por banco y tope de usura.
+
+Los iconos de bancos son iniciales sobre un color, y los de franquicias son dibujos simplificados; no son los logos oficiales.
