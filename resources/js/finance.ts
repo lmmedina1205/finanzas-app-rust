@@ -1,3 +1,4 @@
+import { groupAmount } from './lib/amount';
 import type { Bank } from './billing';
 import type { Franchise } from './components/FranchiseLogo';
 
@@ -75,7 +76,7 @@ export function usd(cents: number): string {
 
 /** Cents as the text a form field expects, with a decimal comma. */
 export function amountInput(cents: number | null | undefined): string {
-    return cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',').replace(',00', '');
+    return cents == null ? '' : groupAmount((cents / 100).toFixed(2).replace('.', ',').replace(',00', ''));
 }
 
 export function shortDate(date: string): string {

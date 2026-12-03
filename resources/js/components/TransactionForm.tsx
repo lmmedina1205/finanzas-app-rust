@@ -1,5 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import { Button } from '@/components/ui/button';
@@ -147,10 +148,9 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
             )}
             <Field label={paysInDollars ? 'Monto en dólares' : 'Monto en pesos'} error={form.errors.amount}>
                 {(id) => (
-                    <Input
+                    <MoneyInput
                         id={id}
                         name="amount"
-                        inputMode="decimal"
                         placeholder={paysInDollars ? '10,50' : '50.000'}
                         value={form.data.amount}
                         onChange={(event) => form.setData('amount', event.target.value)}
@@ -161,10 +161,9 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                 <Field label="Tasa (pesos por 1 dólar)" error={form.errors.exchange_rate}>
                     {(id) => (
                         <>
-                            <Input
+                            <MoneyInput
                                 id={id}
                                 name="exchange_rate"
-                                inputMode="decimal"
                                 placeholder={official ? amountInput(official.rate_cents) : '4.000'}
                                 value={form.data.exchange_rate}
                                 onChange={(event) => form.setData('exchange_rate', event.target.value)}

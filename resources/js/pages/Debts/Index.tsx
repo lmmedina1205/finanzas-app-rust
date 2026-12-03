@@ -1,5 +1,6 @@
 import { Form, router, useForm } from '@inertiajs/react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import ConfirmDelete from '@/components/ConfirmDelete';
 import Field from '@/components/Field';
@@ -102,7 +103,7 @@ function DebtCard({ debt }: { debt: Debt }) {
                     {({ errors, processing }) => (
                         <>
                             <div className="flex gap-2">
-                                <Input name="amount" inputMode="decimal" aria-label="Abono" placeholder="Abono" />
+                                <MoneyInput name="amount" aria-label="Abono" placeholder="Abono" />
                                 <Button type="submit" disabled={processing}>
                                     Abonar
                                 </Button>
@@ -174,15 +175,22 @@ function DebtForm() {
             </Field>
             {fields.map((field) => (
                 <Field key={field.name} label={field.label} error={form.errors[field.name]}>
-                    {(id) => (
-                        <Input
-                            id={id}
-                            type={field.type}
-                            inputMode={field.name === 'amount' ? 'decimal' : undefined}
-                            value={form.data[field.name]}
-                            onChange={(event) => form.setData(field.name, event.target.value)}
-                        />
-                    )}
+                    {(id) =>
+                        field.name === 'amount' ? (
+                            <MoneyInput
+                                id={id}
+                                value={form.data[field.name]}
+                                onChange={(event) => form.setData(field.name, event.target.value)}
+                            />
+                        ) : (
+                            <Input
+                                id={id}
+                                type={field.type}
+                                value={form.data[field.name]}
+                                onChange={(event) => form.setData(field.name, event.target.value)}
+                            />
+                        )
+                    }
                 </Field>
             ))}
             <div className="flex justify-end sm:col-span-3">

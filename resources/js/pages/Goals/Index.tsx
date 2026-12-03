@@ -1,6 +1,7 @@
 import { Form, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '@/components/MoneyInput';
 import ConfirmDelete from '@/components/ConfirmDelete';
 import Field from '@/components/Field';
 import Section from '@/components/Section';
@@ -86,12 +87,7 @@ function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
                 {({ errors, processing }) => (
                     <>
                         <div className="flex gap-2">
-                            <Input
-                                name="amount"
-                                inputMode="decimal"
-                                aria-label="Valor del abono"
-                                placeholder="100.000"
-                            />
+                            <MoneyInput name="amount" aria-label="Valor del abono" placeholder="100.000" />
                             <Button type="submit" disabled={processing}>
                                 Abonar
                             </Button>
@@ -149,15 +145,24 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone?: () => void }) {
         <form onSubmit={submit} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
             {fields.map((field) => (
                 <Field key={field.name} label={field.label} error={form.errors[field.name]}>
-                    {(id) => (
-                        <Input
-                            id={id}
-                            type={field.name === 'target_date' ? 'date' : 'text'}
-                            placeholder={field.placeholder}
-                            value={form.data[field.name]}
-                            onChange={(event) => form.setData(field.name, event.target.value)}
-                        />
-                    )}
+                    {(id) =>
+                        field.name === 'target' || field.name === 'saved' ? (
+                            <MoneyInput
+                                id={id}
+                                placeholder={field.placeholder}
+                                value={form.data[field.name]}
+                                onChange={(event) => form.setData(field.name, event.target.value)}
+                            />
+                        ) : (
+                            <Input
+                                id={id}
+                                type={field.name === 'target_date' ? 'date' : 'text'}
+                                placeholder={field.placeholder}
+                                value={form.data[field.name]}
+                                onChange={(event) => form.setData(field.name, event.target.value)}
+                            />
+                        )
+                    }
                 </Field>
             ))}
             <div className="flex justify-end gap-2 sm:col-span-2">

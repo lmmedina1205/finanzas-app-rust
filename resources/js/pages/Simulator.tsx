@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import Section from '@/components/Section';
@@ -77,9 +78,8 @@ export default function Simulator({ filters, outcome, bankRates, usuryBp }: Prop
                     </Field>
                     <Field label="Valor (COP)">
                         {(id) => (
-                            <Input
+                            <MoneyInput
                                 id={id}
-                                inputMode="decimal"
                                 placeholder="1.000.000"
                                 value={data.amount}
                                 onChange={(event) => set({ amount: event.target.value })}
@@ -135,9 +135,8 @@ export default function Simulator({ filters, outcome, bankRates, usuryBp }: Prop
                     </Field>
                     <Field label="Comisión o costo único (opcional)">
                         {(id) => (
-                            <Input
+                            <MoneyInput
                                 id={id}
-                                inputMode="decimal"
                                 placeholder="0"
                                 value={data.fee}
                                 onChange={(event) => set({ fee: event.target.value })}

@@ -1,5 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import ConfirmDelete from '@/components/ConfirmDelete';
 import Field from '@/components/Field';
@@ -42,9 +43,8 @@ export default function CardPayments({ cardId, owedCents, nextCents, debitCards,
                     <Field label="Cuánto pagaste" error={form.errors.amount}>
                         {(id) => (
                             <>
-                                <Input
+                                <MoneyInput
                                     id={id}
-                                    inputMode="decimal"
                                     value={form.data.amount}
                                     onChange={(event) => form.setData('amount', event.target.value)}
                                 />

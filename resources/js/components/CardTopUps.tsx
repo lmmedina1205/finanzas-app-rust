@@ -1,5 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import ConfirmDelete from '@/components/ConfirmDelete';
 import Field from '@/components/Field';
@@ -29,9 +30,8 @@ export default function CardTopUps({ cardId, history }: { cardId: number; histor
             <form onSubmit={submit} className="grid gap-3">
                 <Field label="Cuánto recargaste" error={form.errors.amount}>
                     {(id) => (
-                        <Input
+                        <MoneyInput
                             id={id}
-                            inputMode="decimal"
                             placeholder="50.000"
                             value={form.data.amount}
                             onChange={(event) => form.setData('amount', event.target.value)}

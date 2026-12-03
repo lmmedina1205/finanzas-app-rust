@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import { CardUsage } from '@/components/CardFunds';
 import type { Funds } from '@/components/CardFunds';
@@ -281,10 +282,9 @@ function CardForm({ card, onDone }: { card?: Card; onDone?: () => void }) {
             </Field>
             <Field label="Monto antes de las compras (COP)" error={form.errors.available}>
                 {(id) => (
-                    <Input
+                    <MoneyInput
                         id={id}
                         name="available"
-                        inputMode="decimal"
                         placeholder="1.500.000"
                         value={form.data.available}
                         onChange={(event) => form.setData('available', event.target.value)}

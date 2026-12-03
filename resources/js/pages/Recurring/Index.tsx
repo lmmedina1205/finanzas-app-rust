@@ -1,6 +1,7 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import MoneyInput from '@/components/MoneyInput';
 import CardMark from '@/components/CardMark';
 import Choice from '@/components/Choice';
 import ConfirmDelete from '@/components/ConfirmDelete';
@@ -164,9 +165,8 @@ function RecurringForm({ recurring, onDone }: { recurring?: Recurring; onDone?: 
             </Field>
             <Field label="Monto en pesos" error={form.errors.amount}>
                 {(id) => (
-                    <Input
+                    <MoneyInput
                         id={id}
-                        inputMode="decimal"
                         value={form.data.amount}
                         onChange={(event) => form.setData('amount', event.target.value)}
                     />

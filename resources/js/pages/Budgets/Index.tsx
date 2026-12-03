@@ -1,11 +1,11 @@
 import { Form, router } from '@inertiajs/react';
 
+import MoneyInput from '@/components/MoneyInput';
 import Choice from '@/components/Choice';
 import ConfirmDelete from '@/components/ConfirmDelete';
 import Field from '@/components/Field';
 import Section from '@/components/Section';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { money } from '../../finance';
 import type { Category, Transaction } from '../../finance';
 import { useCategories } from '../../hooks/use-categories';
@@ -62,7 +62,7 @@ export default function Index({ budgets, months, purchases }: Props) {
                                 )}
                             </Field>
                             <Field label="Límite por mes" error={errors.amount}>
-                                {(id) => <Input id={id} name="amount" inputMode="decimal" placeholder="500.000" />}
+                                {(id) => <MoneyInput id={id} name="amount" placeholder="500.000" />}
                             </Field>
                             <Button type="submit" className="sm:mt-5.5" disabled={processing}>
                                 Guardar
