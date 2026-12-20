@@ -3,8 +3,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     budgets, card_payments, card_top_ups, cards, categories, dashboard, debt_payments, debts, exchange_rates,
-    goal_contributions, goals, installment_plans, purchase_previews, recurrings, registrations, reports, sessions,
-    simulator, transactions,
+    goal_contributions, goals, installment_plans, passwords, purchase_previews, recurrings, registrations, reports,
+    sessions, simulator, transactions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -18,6 +18,8 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/", dashboard::show);
         route.post("/logout", sessions::destroy);
+        route.get("/password", passwords::edit);
+        route.put("/password", passwords::update);
 
         route.get("/transactions", transactions::index);
         route.post("/transactions", transactions::store);

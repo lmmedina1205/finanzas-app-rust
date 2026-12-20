@@ -26,6 +26,10 @@ Con Herd, abre http://finanzas-app.test.
 
 Después de cualquier cambio, detén el script y ejecútalo de nuevo.
 
+## Contraseña
+
+Se cambia en el menú **Contraseña**. Si la olvidaste: `scripts/cambiar-clave.sh`.
+
 ## Copias de seguridad
 
     scripts/backup.sh    # copia ahora a iCloud Drive (conserva las últimas 30)

@@ -841,3 +841,33 @@ async fn repeating_movements_are_recorded_once_when_due(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_password_changes_only_with_the_current_one(app: Application) -> laravel::Result<()> {
+    let user = create!(User {
+        name: "Ana",
+        email: "ana@example.com",
+        password: "anterior-123",
+    })
+    .await?;
+    let form = |current| {
+        [
+            ("current_password", current),
+            ("password", "nueva-clave-456"),
+            ("password_confirmation", "nueva-clave-456"),
+        ]
+    };
+    let login = |password| [("email", "ana@example.com"), ("password", password)];
+
+    app.get("/password").await.assert_redirect_to("/login");
+    app.put("/password").acting_as(&user).form(form("equivocada")).await;
+    app.post("/login").form(login("nueva-clave-456")).await.assert_guest();
+
+    app.put("/password").acting_as(&user).form(form("anterior-123")).await;
+    app.post("/login")
+        .form(login("nueva-clave-456"))
+        .await
+        .assert_authenticated();
+
+    Ok(())
+}

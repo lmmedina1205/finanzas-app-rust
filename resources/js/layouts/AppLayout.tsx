@@ -7,6 +7,7 @@ import {
     Calculator,
     CircleCheck,
     CreditCard,
+    KeyRound,
     LayoutDashboard,
     LogOut,
     PiggyBank,
@@ -103,6 +104,19 @@ export default function AppLayout({ title, children }: { title: string; children
                             {props.auth.user?.name}
                         </p>
                         <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={path === '/password'}
+                                    tooltip="Contraseña"
+                                    className="max-md:h-11 max-md:text-base"
+                                >
+                                    <Link href="/password">
+                                        <KeyRound />
+                                        <span>Contraseña</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                             <SidebarMenuItem>
                                 <SidebarMenuButton asChild tooltip="Salir">
                                     <Link href="/logout" method="post" as="button">

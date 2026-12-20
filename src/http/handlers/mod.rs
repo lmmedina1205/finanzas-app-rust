@@ -10,6 +10,7 @@ pub mod exchange_rates;
 pub mod goal_contributions;
 pub mod goals;
 pub mod installment_plans;
+pub mod passwords;
 pub mod purchase_previews;
 pub mod recurrings;
 pub mod registrations;
