@@ -25,7 +25,7 @@ export default function NewTransaction() {
                     size="icon"
                     aria-label="Nuevo movimiento"
                     title="Nuevo movimiento"
-                    className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] z-30 size-14 rounded-full shadow-lg"
+                    className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-30 size-14 rounded-full shadow-md"
                 >
                     <Plus className="size-7" />
                 </Button>

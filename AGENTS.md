@@ -35,6 +35,53 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Reglas de diseño
+
+Aplican a toda interfaz nueva o modificada (úsalas junto con el skill `frontend-design`).
+
+### Bordes redondeados y formas
+
+- Usa radios distintos según el tamaño del componente (más grande, más radio).
+- El radio de un elemento interior sale del radio del exterior menos el espaciado entre ambos.
+- No pongas forma de cápsula a todos los botones y etiquetas.
+- Mantén el mismo radio en los componentes del mismo tipo.
+
+### Espaciado y márgenes
+
+- Prioriza esta escala en píxeles: 4, 8, 12, 16, 24, 32, 48.
+- El espaciado dentro de un grupo es menor que el espaciado entre grupos.
+- El texto nunca queda pegado a los bordes de una tarjeta.
+- Evita espacios en blanco grandes que no cumplan una función.
+
+### Alineación y estructura
+
+- Alinea de forma estricta títulos, texto, iconos y botones.
+- Unifica tamaño y grosor de los iconos, y el espaciado entre letras.
+- Distingue los niveles del menú con sangrías.
+- No conviertas todo el contenido en tarjetas del mismo tamaño.
+
+### Tipografía y jerarquía
+
+- Cada zona tiene un punto de atención visual claro.
+- No pongas todo el texto en negrita a la vez.
+- Atenúa el texto secundario, pero debe seguir siendo claramente legible (contraste suficiente).
+- Destaca las cifras clave y alinéalas igual en todas las pantallas.
+
+### Color y decoración
+
+- No uses por defecto degradados azul-violeta ni efectos de resplandor.
+- No pongas fondo de color a todos los iconos.
+- Evita tarjetas dentro de tarjetas y bordes repetidos.
+- Usa sombras suaves y naturales; nunca sombras pesadas.
+- No distingas estados solo por el color: añade icono o texto.
+
+### Identidad del producto
+
+- Evita las plantillas de página idénticas entre sí.
+- Decide el estilo según el uso del producto (aquí: finanzas personales, claridad antes que adorno).
+- Usa contenido real; no inventes datos ni funciones.
+- Mantén la coherencia de marca, tipografía y estilo de interacción.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

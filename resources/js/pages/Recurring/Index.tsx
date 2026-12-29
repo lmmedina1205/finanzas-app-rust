@@ -77,6 +77,7 @@ export default function Index({ recurrings }: { recurrings: Recurring[] }) {
                                 <span
                                     className={`text-sm font-semibold tabular-nums ${row.kind === 'income' ? 'text-positive' : 'text-destructive'}`}
                                 >
+                                    {row.kind === 'income' ? '+' : '−'}
                                     {money(row.amount_cents)}
                                 </span>
                                 <div className="flex w-full justify-end gap-1 sm:w-auto">

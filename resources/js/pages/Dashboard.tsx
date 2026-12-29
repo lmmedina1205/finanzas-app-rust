@@ -75,9 +75,9 @@ export default function Dashboard(props: Props) {
             <FreeToSpend free={props.free} />
 
             <Section>
-                <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border">
+                <dl className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border">
                     {balances.map((stat) => (
-                        <div key={stat.label} className="sm:px-5 sm:first:pl-0 sm:last:pr-0">
+                        <div key={stat.label} className="sm:px-6 sm:first:pl-0 sm:last:pr-0">
                             <dt className="text-sm text-muted-foreground">{stat.label}</dt>
                             <dd className={`mt-1 text-2xl font-semibold tabular-nums ${stat.color}`}>
                                 {money(stat.value)}
@@ -89,16 +89,16 @@ export default function Dashboard(props: Props) {
             </Section>
 
             <Section>
-                <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border">
+                <dl className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border">
                     {stats.map((stat) => (
-                        <div key={stat.label} className="sm:px-5 sm:first:pl-0">
+                        <div key={stat.label} className="sm:px-6 sm:first:pl-0">
                             <dt className="text-sm text-muted-foreground">{stat.label}</dt>
                             <dd className={`mt-1 text-xl font-semibold tabular-nums ${stat.color}`}>
                                 {money(stat.value)}
                             </dd>
                         </div>
                     ))}
-                    <div className="sm:px-5 sm:last:pr-0">
+                    <div className="sm:px-6 sm:last:pr-0">
                         <dt className="text-sm text-muted-foreground">Dólar hoy (TRM)</dt>
                         <dd className="mt-1 text-xl font-semibold text-foreground tabular-nums">
                             {dollar
@@ -151,6 +151,7 @@ export default function Dashboard(props: Props) {
                                         >
                                             {money(row.spent)}
                                             {row.limit !== null && ` de ${money(row.limit)}`}
+                                            {over && ' · superado'}
                                         </span>
                                     </div>
                                     <Progress

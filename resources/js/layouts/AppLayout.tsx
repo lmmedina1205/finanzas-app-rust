@@ -2,9 +2,8 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BookUser,
-    ChartColumn,
-    Tags,
     Calculator,
+    ChartColumn,
     CircleCheck,
     CreditCard,
     LayoutDashboard,
@@ -13,6 +12,7 @@ import {
     PiggyBank,
     Repeat,
     Sun,
+    Tags,
     Target,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -160,7 +160,7 @@ export default function AppLayout({ title, children }: { title: string; children
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                             <SidebarMenuItem>
-                                <SidebarMenuButton asChild tooltip="Salir">
+                                <SidebarMenuButton asChild tooltip="Salir" className="max-md:h-12 max-md:text-base">
                                     <Link href="/logout" method="post" as="button">
                                         <LogOut />
                                         <span>Salir</span>

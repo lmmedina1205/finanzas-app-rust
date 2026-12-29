@@ -11,7 +11,7 @@ export default function AuthLayout({ title, children }: { title: string; childre
                 <Card>
                     <CardContent>
                         <p className="text-sm font-semibold text-positive">Finanzas</p>
-                        <h1 className="mb-5 font-display text-3xl font-bold tracking-tight text-foreground">{title}</h1>
+                        <h1 className="mb-6 font-display text-3xl font-bold tracking-tight text-foreground">{title}</h1>
                         {children}
                     </CardContent>
                 </Card>

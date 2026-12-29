@@ -28,7 +28,7 @@ export default function FreeToSpend({ free }: { free: Free }) {
     return (
         <section
             aria-labelledby="free-to-spend"
-            className={`rounded-xl px-5 py-6 text-primary-foreground shadow-sm sm:px-8 sm:py-8 ${short ? 'bg-destructive' : 'bg-primary'}`}
+            className={`rounded-xl px-4 py-6 text-primary-foreground shadow-sm sm:px-8 sm:py-8 ${short ? 'bg-destructive' : 'bg-primary'}`}
         >
             <h2 id="free-to-spend" className="text-base font-medium">
                 {short ? 'Te faltan este mes' : 'Puedes gastar este mes'}
@@ -41,11 +41,11 @@ export default function FreeToSpend({ free }: { free: Free }) {
                     Unos {money(free.per_day_cents)} al día, {free.days_left === 1 ? 'hoy' : `${free.days_left} días`}
                 </p>
             )}
-            <details className="mt-5 max-w-md">
+            <details className="mt-6 max-w-md">
                 <summary className="cursor-pointer text-sm font-medium underline underline-offset-4">
                     Ver cómo se calcula
                 </summary>
-                <dl className="mt-3 space-y-1.5 text-sm">
+                <dl className="mt-3 space-y-2 text-sm">
                     {lines.map((line) => (
                         <div key={line.label} className="flex justify-between gap-3">
                             <dt>{line.label}</dt>

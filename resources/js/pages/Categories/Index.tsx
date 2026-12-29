@@ -164,7 +164,7 @@ function CategoryForm({ category, onDone }: { category?: CategoryInfo; onDone?: 
                 )}
             </Field>
             <fieldset className="sm:col-span-4">
-                <legend className="mb-1.5 text-sm font-medium">Icono</legend>
+                <legend className="mb-2 text-sm font-medium">Icono</legend>
                 <div className="flex flex-wrap gap-2">
                     {(Object.keys(icons) as IconName[]).map((name) => (
                         <button
@@ -174,7 +174,7 @@ function CategoryForm({ category, onDone }: { category?: CategoryInfo; onDone?: 
                             aria-label={icons[name].label}
                             aria-pressed={form.data.icon === name}
                             onClick={() => form.setData('icon', name)}
-                            className={`rounded-full p-0.5 ring-2 ${form.data.icon === name ? 'ring-foreground' : 'ring-transparent'}`}
+                            className={`rounded-full p-1 ring-2 ${form.data.icon === name ? 'ring-foreground' : 'ring-transparent'}`}
                         >
                             <CategoryIcon
                                 icon={name}
