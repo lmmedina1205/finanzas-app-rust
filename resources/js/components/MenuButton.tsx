@@ -1,3 +1,4 @@
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ const DISTANCE = 60;
 
 /** Opens or hides the menu, by tap or, on phones, by swiping from the left edge. */
 export default function MenuButton() {
-    const { isMobile, openMobile, setOpenMobile, toggleSidebar } = useSidebar();
+    const { isMobile, openMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
 
     useEffect(() => {
         if (!isMobile) return;
@@ -43,29 +44,23 @@ export default function MenuButton() {
         };
     }, [isMobile, openMobile, setOpenMobile]);
 
+    const open = isMobile ? openMobile : state === 'expanded';
+    const label = open ? 'Ocultar el menú' : 'Mostrar el menú';
+    const Icon = isMobile ? (open ? X : Menu) : open ? PanelLeftClose : PanelLeftOpen;
+
     return (
         <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={toggleSidebar}
-            aria-label="Mostrar u ocultar el menú"
-            title="Mostrar u ocultar el menú"
+            aria-label={label}
+            aria-expanded={open}
+            title={label}
             data-sidebar="trigger"
-            className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary rounded-xl max-md:size-11"
+            className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-lg max-md:size-11"
         >
-            {/* Three rounded bars of uneven length... */}
-            <svg
-                viewBox="0 0 24 24"
-                aria-hidden
-                className="size-5! max-md:size-6!"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-            >
-                <path d="M4 6.5h16M4 12h11M4 17.5h7" />
-            </svg>
+            <Icon className="size-5! max-md:size-6!" aria-hidden />
         </Button>
     );
 }

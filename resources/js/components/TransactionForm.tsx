@@ -168,7 +168,7 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                                 value={form.data.exchange_rate}
                                 onChange={(event) => form.setData('exchange_rate', event.target.value)}
                             />
-                            <p className="text-muted-foreground text-xs">
+                            <p className="text-muted-foreground text-sm">
                                 {official && !form.data.exchange_rate
                                     ? `Vacío usa la TRM del ${shortDate(official.valid_from)}: ${money(official.rate_cents)}. `
                                     : ''}
@@ -264,7 +264,7 @@ export default function TransactionForm({ transaction, onDone }: { transaction?:
                                     value={form.data.annual_rate}
                                     onChange={(event) => form.setData('annual_rate', event.target.value)}
                                 />
-                                <p className="text-muted-foreground text-xs">
+                                <p className="text-muted-foreground text-sm">
                                     {average && card?.bank
                                         ? `Vacío usa el promedio de ${banks[card.bank]} para este plazo: ${average} %.`
                                         : 'Está en tu extracto o comprobante.'}

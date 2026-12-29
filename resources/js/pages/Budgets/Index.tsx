@@ -40,7 +40,7 @@ export default function Index({ budgets, months, purchases }: Props) {
         total(months[0].charges.filter((charge) => charge.category === category));
     return (
         <AppLayout title="Presupuestos">
-            <h1 className="text-xl font-semibold text-slate-900">Presupuestos mensuales</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Presupuestos mensuales</h1>
 
             <Section title="Definir límite">
                 <Form
@@ -73,16 +73,18 @@ export default function Index({ budgets, months, purchases }: Props) {
             </Section>
 
             <Section>
-                {budgets.length === 0 && <p className="text-sm text-slate-500">Todavía no tienes presupuestos.</p>}
-                <ul className="divide-y divide-slate-100">
+                {budgets.length === 0 && (
+                    <p className="text-sm text-muted-foreground">Todavía no tienes presupuestos.</p>
+                )}
+                <ul className="divide-y divide-border">
                     {budgets.map((budget) => (
                         <li key={budget.id} className="flex items-center gap-4 py-3 text-sm">
                             {categories.mark(budget.category)}
                             <div className="flex-1">
-                                <p className="text-slate-900">{categories.name(budget.category)}</p>
+                                <p className="text-foreground">{categories.name(budget.category)}</p>
                                 {fixedThisMonth(budget.category) > 0 && (
                                     <p
-                                        className={`text-xs ${fixedThisMonth(budget.category) > budget.limit_cents ? 'text-destructive' : 'text-slate-500'}`}
+                                        className={`text-sm ${fixedThisMonth(budget.category) > budget.limit_cents ? 'text-destructive' : 'text-muted-foreground'}`}
                                     >
                                         Cuotas este mes: {money(fixedThisMonth(budget.category))} ·{' '}
                                         {fixedThisMonth(budget.category) > budget.limit_cents
@@ -94,6 +96,7 @@ export default function Index({ budgets, months, purchases }: Props) {
                             <span className="font-semibold tabular-nums">{money(budget.limit_cents)}</span>
                             <ConfirmDelete
                                 title={`¿Eliminar el presupuesto de ${categories.name(budget.category)}?`}
+                                description="Esa categoría seguirá sin límite mensual."
                                 onConfirm={() => router.delete(`/budgets/${budget.id}`, { preserveScroll: true })}
                             />
                         </li>
@@ -102,7 +105,7 @@ export default function Index({ budgets, months, purchases }: Props) {
             </Section>
 
             <Section title="Cuotas de los próximos meses">
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-border">
                     {months.map(({ month, charges }) => (
                         <li key={month} className="flex justify-between gap-4 py-2 text-sm">
                             <span>{monthName(month)}</span>
@@ -113,17 +116,19 @@ export default function Index({ budgets, months, purchases }: Props) {
             </Section>
 
             <Section title="Compras a cuotas">
-                {purchases.length === 0 && <p className="text-sm text-slate-500">No tienes cuotas pendientes.</p>}
-                <ul className="divide-y divide-slate-100">
+                {purchases.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No tienes cuotas pendientes.</p>
+                )}
+                <ul className="divide-y divide-border">
                     {purchases.map((purchase) => (
                         <li key={purchase.id} className="flex flex-wrap items-center gap-4 py-3 text-sm">
                             <div className="flex-1">
-                                <p className="text-slate-900">{purchase.description}</p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-foreground">{purchase.description}</p>
+                                <p className="text-sm text-muted-foreground">
                                     {money(purchase.total_cents)} en {purchase.installments} cuotas · cobradas{' '}
                                     {purchase.charged}
                                 </p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-sm text-muted-foreground">
                                     {purchase.annual_rate_bp === null
                                         ? 'Sin intereses'
                                         : `Con intereses: ${(purchase.annual_rate_bp / 100).toLocaleString('es-CO')} % E.A. · ${money(purchase.interest_cents)} en intereses`}
@@ -132,6 +137,8 @@ export default function Index({ budgets, months, purchases }: Props) {
                             <span className="tabular-nums">Faltan {money(purchase.remaining_cents)}</span>
                             <ConfirmDelete
                                 title={`¿Eliminar "${purchase.description}" y todas sus cuotas?`}
+                                description="Se borran todas las cuotas, también las ya cobradas, y cambian tus informes."
+                                confirm="Sí, eliminar compra"
                                 onConfirm={() =>
                                     router.delete(`/installment-plans/${purchase.id}`, { preserveScroll: true })
                                 }

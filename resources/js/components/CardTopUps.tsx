@@ -26,7 +26,7 @@ export default function CardTopUps({ cardId, history }: { cardId: number; histor
 
     return (
         <div className="mt-4 border-t pt-4">
-            <p className="mb-3 text-sm font-semibold text-slate-900">Recargar</p>
+            <p className="mb-3 text-sm font-semibold text-foreground">Recargar</p>
             <form onSubmit={submit} className="grid gap-3">
                 <Field label="Cuánto recargaste" error={form.errors.amount}>
                     {(id) => (
@@ -68,7 +68,7 @@ export default function CardTopUps({ cardId, history }: { cardId: number; histor
             </form>
 
             {history.length > 0 && (
-                <ul className="mt-3 divide-y divide-slate-100">
+                <ul className="mt-3 divide-y divide-border">
                     {history.map((topUp) => (
                         <li key={topUp.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                             <span>
@@ -76,6 +76,7 @@ export default function CardTopUps({ cardId, history }: { cardId: number; histor
                             </span>
                             <ConfirmDelete
                                 title={`¿Eliminar la recarga de ${money(topUp.amount_cents)}?`}
+                                description="El saldo de la tarjeta baja por ese valor."
                                 onConfirm={() => router.delete(`/card-top-ups/${topUp.id}`, { preserveScroll: true })}
                             />
                         </li>

@@ -20,7 +20,7 @@ if [ "$mode" = red ]; then
 fi
 
 cd "$source_dir"
-npm run build
+bun run build
 cargo build --release
 
 # Carpeta aparte: así producción no lee public/hot ni el servidor de desarrollo.

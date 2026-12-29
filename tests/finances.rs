@@ -2,7 +2,7 @@ use app::models::CardPayment;
 use app::models::Method;
 use app::models::{Bank, Budget, Card, CardKind, Currency, Franchise, Goal, InstallmentPlan, Kind, Transaction, User};
 use app::money::{parse_cents, schedule, usd_to_cop};
-use laravel::http::client;
+use laravel::http::client::{self, Attachment};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::{Date, date};
@@ -859,7 +859,7 @@ async fn the_password_changes_only_with_the_current_one(app: Application) -> lar
     };
     let login = |password| [("email", "ana@example.com"), ("password", password)];
 
-    app.get("/password").await.assert_redirect_to("/login");
+    app.get("/profile").await.assert_redirect_to("/login");
     app.put("/password").acting_as(&user).form(form("equivocada")).await;
     app.post("/login").form(login("nueva-clave-456")).await.assert_guest();
 
@@ -868,6 +868,168 @@ async fn the_password_changes_only_with_the_current_one(app: Application) -> lar
         .form(login("nueva-clave-456"))
         .await
         .assert_authenticated();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn users_can_reset_their_data_with_their_password(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.post("/goals")
+        .acting_as(&user)
+        .form([
+            ("name", "Casa"),
+            ("target", "50.000.000"),
+            ("saved", ""),
+            ("target_date", "2030-06-01"),
+        ])
+        .await;
+    app.post("/transactions")
+        .acting_as(&user)
+        .form(expense_form("10.000"))
+        .await;
+
+    app.delete("/data")
+        .acting_as(&user)
+        .form([("current_password", "equivocada")])
+        .await;
+    assert_eq!(Goal::query().get().await?.len(), 1);
+
+    app.delete("/data")
+        .acting_as(&user)
+        .form([("current_password", "password")])
+        .await
+        .assert_redirect_to("/");
+
+    assert!(Goal::query().get().await?.is_empty());
+    assert!(Transaction::query().get().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn movements_can_be_searched_and_exported(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.post("/transactions")
+        .acting_as(&user)
+        .form(expense_form("10.000"))
+        .await;
+    app.post("/transactions")
+        .acting_as(&user)
+        .form([
+            ("currency", "cop"),
+            ("kind", "expense"),
+            ("category", "food"),
+            ("amount", "5.000"),
+            ("description", "=HYPERLINK(\"x\")"),
+            ("occurred_on", "2026-12-02"),
+        ])
+        .await;
+
+    app.get("/transactions?q=merc")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Transactions/Index")
+        .has_count("transactions.data", 1);
+
+    app.get("/transactions/export?from=2026-12-02")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_see("'=HYPERLINK")
+        .assert_see("2026-12-02");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn people_manage_their_profile_and_photo(app: Application) -> laravel::Result<()> {
+    let _disk = laravel::storage::fake("local")?;
+    let user = user().await?;
+
+    app.put("/profile")
+        .acting_as(&user)
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ANA@example.com"),
+            ("phone", "300 123 4567"),
+        ])
+        .await;
+    let saved = User::find(user.id).await?.expect("the user");
+    assert_eq!(saved.name, "Ana Pérez");
+    assert_eq!(saved.email, "ana@example.com");
+    assert_eq!(saved.phone.as_deref(), Some("300 123 4567"));
+
+    app.get("/avatar").acting_as(&user).await.assert_not_found();
+
+    app.post("/avatar")
+        .acting_as(&user)
+        .attach("photo", Attachment::fake_image("yo.png", 64, 64))
+        .await;
+    assert!(User::find(user.id).await?.expect("the user").avatar.is_some());
+
+    app.post("/avatar")
+        .acting_as(&user)
+        .attach("photo", Attachment::fake("nota.pdf", 10))
+        .await;
+
+    app.delete("/avatar").acting_as(&user).await;
+    assert!(User::find(user.id).await?.expect("the user").avatar.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn people_can_delete_their_account(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.post("/transactions")
+        .acting_as(&user)
+        .form(expense_form("10.000"))
+        .await;
+
+    app.delete("/account")
+        .acting_as(&user)
+        .form([("current_password", "equivocada")])
+        .await;
+    assert!(User::find(user.id).await?.is_some());
+
+    app.delete("/account")
+        .acting_as(&user)
+        .form([("current_password", "password")])
+        .await
+        .assert_redirect_to("/login");
+
+    assert!(User::find(user.id).await?.is_none());
+    assert_eq!(Transaction::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_page_opens_for_a_signed_in_user(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    for (path, component) in [
+        ("/", "Dashboard"),
+        ("/transactions", "Transactions/Index"),
+        ("/recurring", "Recurring/Index"),
+        ("/cards", "Cards/Index"),
+        ("/budgets", "Budgets/Index"),
+        ("/goals", "Goals/Index"),
+        ("/debts", "Debts/Index"),
+        ("/reports", "Reports"),
+        ("/simulator", "Simulator"),
+        ("/categories", "Categories/Index"),
+        ("/profile", "Profile/Show"),
+    ] {
+        app.get(path)
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component(component);
+    }
 
     Ok(())
 }

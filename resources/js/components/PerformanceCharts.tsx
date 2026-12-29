@@ -33,11 +33,13 @@ export interface MonthTotals {
 }
 
 const flows = {
-    income: { label: 'Ingresos', color: '#047857' },
-    expense: { label: 'Gastos', color: '#dc2626' },
+    income: { label: 'Ingresos', theme: { light: '#047857', dark: '#34d399' } },
+    expense: { label: 'Gastos', theme: { light: '#dc2626', dark: '#f87171' } },
 } satisfies ChartConfig;
 
-const result = { net: { label: 'Resultado del mes', color: '#0f172a' } } satisfies ChartConfig;
+const result = {
+    net: { label: 'Resultado del mes', theme: { light: '#0f172a', dark: '#e2e8f0' } },
+} satisfies ChartConfig;
 
 const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString('es', { month: 'short' });
 
@@ -129,7 +131,7 @@ export default function PerformanceCharts({
                                         {categories.mark(slice.key, 'size-6')}
                                         <span className="flex-1">{slice.name}</span>
                                         <span className="tabular-nums">{money(slice.value)}</span>
-                                        <span className="w-12 text-right text-slate-500 tabular-nums">
+                                        <span className="w-12 text-right text-muted-foreground tabular-nums">
                                             {Math.round((slice.value / total) * 100)} %
                                         </span>
                                     </li>

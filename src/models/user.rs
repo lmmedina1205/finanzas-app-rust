@@ -10,6 +10,9 @@ pub struct User {
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
+    pub phone: Option<String>,
+    /// Where the photo lives on the local disk; it is served by `/avatar`.
+    pub avatar: Option<String>,
     #[serde(skip)]
     pub password: PasswordHash,
     #[serde(skip)]

@@ -57,7 +57,7 @@ export default function Login({ canRegister }: { canRegister: boolean }) {
             </form>
             <details className="mt-4 text-center text-sm">
                 <summary className="text-primary cursor-pointer font-medium">¿Olvidaste tu contraseña?</summary>
-                <p className="mt-2 text-slate-600">Restablécela en el Mac, desde la carpeta de la app, con:</p>
+                <p className="mt-2 text-muted-foreground">Restablécela en el Mac, desde la carpeta de la app, con:</p>
                 <code className="bg-muted mt-2 block rounded-md px-3 py-2">scripts/cambiar-clave.sh</code>
             </details>
             {canRegister && (

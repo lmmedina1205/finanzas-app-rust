@@ -35,8 +35,8 @@ export default function CardPayments({ cardId, owedCents, nextCents, debitCards,
 
     return (
         <div className="mt-4 border-t pt-4">
-            <p className="mb-2 text-sm font-semibold text-slate-900">Registrar pago</p>
-            <p className="mb-3 text-xs text-slate-500">Deuda total: {money(owedCents)}</p>
+            <p className="mb-2 text-sm font-semibold text-foreground">Registrar pago</p>
+            <p className="mb-3 text-sm text-muted-foreground">Deuda total: {money(owedCents)}</p>
 
             {owedCents > 0 && (
                 <form onSubmit={submit} className="grid gap-3">
@@ -106,7 +106,7 @@ export default function CardPayments({ cardId, owedCents, nextCents, debitCards,
             )}
 
             {history.length > 0 && (
-                <ul className="mt-3 divide-y divide-slate-100">
+                <ul className="mt-3 divide-y divide-border">
                     {history.map((payment) => (
                         <li key={payment.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                             <span>
@@ -114,6 +114,7 @@ export default function CardPayments({ cardId, owedCents, nextCents, debitCards,
                             </span>
                             <ConfirmDelete
                                 title={`¿Eliminar el pago de ${money(payment.amount_cents)}?`}
+                                description="Tu deuda de la tarjeta vuelve a subir por ese valor."
                                 onConfirm={() =>
                                     router.delete(`/card-payments/${payment.id}`, { preserveScroll: true })
                                 }

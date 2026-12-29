@@ -1,10 +1,11 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    budgets, card_payments, card_top_ups, cards, categories, dashboard, debt_payments, debts, exchange_rates,
-    goal_contributions, goals, installment_plans, passwords, purchase_previews, recurrings, registrations, reports,
-    sessions, simulator, transactions,
+    accounts, avatars, budgets, card_payments, card_top_ups, cards, categories, dashboard, data_resets, debt_payments,
+    debts, exchange_rates, goal_contributions, goals, installment_plans, passwords, profiles, purchase_previews,
+    recurrings, registrations, reports, sessions, simulator, transactions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -12,16 +13,25 @@ pub fn routes(route: &mut Router) {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
         route.get("/register", registrations::create);
-        route.post("/register", registrations::store);
+        route
+            .post("/register", registrations::store)
+            .middleware(Throttle::per_minute(5).bucket("register"));
     });
 
     route.middleware(Authenticate).group(|route| {
         route.get("/", dashboard::show);
         route.post("/logout", sessions::destroy);
-        route.get("/password", passwords::edit);
+        route.get("/profile", profiles::show);
+        route.put("/profile", profiles::update);
+        route.get("/avatar", avatars::show);
+        route.post("/avatar", avatars::store);
+        route.delete("/avatar", avatars::destroy);
+        route.delete("/account", accounts::destroy);
         route.put("/password", passwords::update);
+        route.delete("/data", data_resets::destroy);
 
         route.get("/transactions", transactions::index);
+        route.get("/transactions/export", transactions::export);
         route.post("/transactions", transactions::store);
         route.put("/transactions/{transaction}", transactions::update);
         route.delete("/transactions/{transaction}", transactions::destroy);

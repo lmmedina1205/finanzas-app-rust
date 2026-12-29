@@ -7,11 +7,12 @@ import {
     Calculator,
     CircleCheck,
     CreditCard,
-    KeyRound,
     LayoutDashboard,
     LogOut,
+    Moon,
     PiggyBank,
     Repeat,
+    Sun,
     Target,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -24,6 +25,7 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarGroup,
+    SidebarGroupLabel,
     SidebarHeader,
     SidebarInset,
     SidebarMenu,
@@ -32,23 +34,44 @@ import {
     SidebarProvider,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import UserAvatar from '@/components/UserAvatar';
+import type { Profile } from '@/components/UserAvatar';
 
-const links = [
-    { href: '/', label: 'Resumen', icon: LayoutDashboard },
-    { href: '/transactions', label: 'Movimientos', icon: ArrowLeftRight },
-    { href: '/recurring', label: 'Fijos', icon: Repeat },
-    { href: '/cards', label: 'Tarjetas', icon: CreditCard },
-    { href: '/goals', label: 'Objetivos', icon: Target },
-    { href: '/debts', label: 'Deudas', icon: BookUser },
-    { href: '/simulator', label: 'Simulador', icon: Calculator },
-    { href: '/reports', label: 'Informes', icon: ChartColumn },
-    { href: '/categories', label: 'Categorías', icon: Tags },
-    { href: '/budgets', label: 'Presupuestos', icon: PiggyBank },
+import { useAppearance } from '../hooks/use-appearance';
+
+const groups = [
+    {
+        label: 'Día a día',
+        links: [
+            { href: '/', label: 'Resumen', icon: LayoutDashboard },
+            { href: '/transactions', label: 'Movimientos', icon: ArrowLeftRight },
+            { href: '/recurring', label: 'Fijos', icon: Repeat },
+        ],
+    },
+    {
+        label: 'Mi dinero',
+        links: [
+            { href: '/cards', label: 'Tarjetas', icon: CreditCard },
+            { href: '/budgets', label: 'Presupuestos', icon: PiggyBank },
+            { href: '/goals', label: 'Objetivos', icon: Target },
+            { href: '/debts', label: 'Deudas', icon: BookUser },
+        ],
+    },
+    {
+        label: 'Análisis',
+        links: [
+            { href: '/reports', label: 'Informes', icon: ChartColumn },
+            { href: '/simulator', label: 'Simulador', icon: Calculator },
+        ],
+    },
+    { label: 'Ajustes', links: [{ href: '/categories', label: 'Categorías', icon: Tags }] },
 ];
 
 export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
-    const { url, props, flash } = usePage<{ auth: { user: { name: string } | null } }>();
+    const { url, props, flash } = usePage<{ auth: { user: Profile | null } }>();
     const path = url.split('?')[0];
+    const { appearance, toggle } = useAppearance();
+    const dark = appearance === 'dark';
     // The sidebar remembers whether it was hidden in this cookie...
     const open = typeof document === 'undefined' || !document.cookie.includes('sidebar_state=false');
 
@@ -61,11 +84,14 @@ export default function AppLayout({ title, children }: { title: string; children
                         <SidebarMenu>
                             <SidebarMenuItem>
                                 <SidebarMenuButton asChild size="lg" tooltip="Finanzas">
-                                    <Link href="/" className="text-primary text-lg font-semibold">
+                                    <Link
+                                        href="/"
+                                        className="text-sidebar-foreground font-display text-xl font-bold tracking-tight"
+                                    >
                                         <img
-                                            src="/icons/icon.svg?v=2"
+                                            src="/icons/icon.svg?v=3"
                                             alt=""
-                                            className="size-10 rounded-xl group-data-[collapsible=icon]:size-8"
+                                            className="size-9 rounded-lg shadow-sm group-data-[collapsible=icon]:size-8"
                                         />
                                         <span>Finanzas</span>
                                     </Link>
@@ -74,47 +100,63 @@ export default function AppLayout({ title, children }: { title: string; children
                         </SidebarMenu>
                     </SidebarHeader>
                     <SidebarContent>
-                        <SidebarGroup>
-                            <nav aria-label="Menú principal">
-                                <SidebarMenu>
-                                    {links.map((link) => (
-                                        <SidebarMenuItem key={link.href}>
-                                            <SidebarMenuButton
-                                                asChild
-                                                isActive={path === link.href}
-                                                tooltip={link.label}
-                                                className="max-md:h-11 max-md:text-base"
-                                            >
-                                                <Link
-                                                    href={link.href}
-                                                    aria-current={path === link.href ? 'page' : undefined}
+                        <nav aria-label="Menú principal">
+                            {groups.map((group) => (
+                                <SidebarGroup key={group.label}>
+                                    <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                                    <SidebarMenu>
+                                        {group.links.map((link) => (
+                                            <SidebarMenuItem key={link.href}>
+                                                <SidebarMenuButton
+                                                    asChild
+                                                    isActive={path === link.href}
+                                                    tooltip={link.label}
+                                                    className="max-md:h-12 max-md:text-base"
                                                 >
-                                                    <link.icon />
-                                                    <span>{link.label}</span>
-                                                </Link>
-                                            </SidebarMenuButton>
-                                        </SidebarMenuItem>
-                                    ))}
-                                </SidebarMenu>
-                            </nav>
-                        </SidebarGroup>
+                                                    <Link
+                                                        href={link.href}
+                                                        aria-current={path === link.href ? 'page' : undefined}
+                                                    >
+                                                        <link.icon />
+                                                        <span>{link.label}</span>
+                                                    </Link>
+                                                </SidebarMenuButton>
+                                            </SidebarMenuItem>
+                                        ))}
+                                    </SidebarMenu>
+                                </SidebarGroup>
+                            ))}
+                        </nav>
                     </SidebarContent>
                     <SidebarFooter className="max-md:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-                        <p className="text-muted-foreground truncate px-2 text-xs group-data-[collapsible=icon]:hidden">
-                            {props.auth.user?.name}
-                        </p>
                         <SidebarMenu>
                             <SidebarMenuItem>
                                 <SidebarMenuButton
                                     asChild
-                                    isActive={path === '/password'}
-                                    tooltip="Contraseña"
-                                    className="max-md:h-11 max-md:text-base"
+                                    size="lg"
+                                    isActive={path === '/profile'}
+                                    tooltip="Mi perfil"
+                                    className="max-md:text-base"
                                 >
-                                    <Link href="/password">
-                                        <KeyRound />
-                                        <span>Contraseña</span>
+                                    <Link href="/profile">
+                                        {props.auth.user && <UserAvatar user={props.auth.user} className="size-8" />}
+                                        <span className="grid min-w-0 text-left leading-tight">
+                                            <span className="truncate font-medium">{props.auth.user?.name}</span>
+                                            <span className="truncate text-sm font-normal text-muted-foreground">
+                                                Mi perfil
+                                            </span>
+                                        </span>
                                     </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton
+                                    tooltip={dark ? 'Modo claro' : 'Modo oscuro'}
+                                    onClick={toggle}
+                                    className="max-md:h-12 max-md:text-base"
+                                >
+                                    {dark ? <Sun /> : <Moon />}
+                                    <span>{dark ? 'Modo claro' : 'Modo oscuro'}</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                             <SidebarMenuItem>
@@ -128,15 +170,15 @@ export default function AppLayout({ title, children }: { title: string; children
                         </SidebarMenu>
                     </SidebarFooter>
                 </Sidebar>
-                <SidebarInset className="min-w-0 bg-slate-50 text-slate-700">
+                <SidebarInset className="min-w-0 bg-background text-foreground">
                     {/* On phones the bar clears the status bar and stays in reach while scrolling... */}
-                    <header className="sticky top-0 z-20 border-b bg-white pt-[env(safe-area-inset-top)] max-md:pt-[max(env(safe-area-inset-top),0.75rem)]">
+                    <header className="sticky top-0 z-20 border-b bg-card pt-[env(safe-area-inset-top)] max-md:pt-[max(env(safe-area-inset-top),0.75rem)]">
                         <div className="flex h-14 items-center gap-2 px-3 md:h-12">
                             <MenuButton />
                             <span className="text-sm font-medium max-md:text-base">{title}</span>
                         </div>
                     </header>
-                    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+                    <div className="w-full space-y-6 px-4 pt-6 md:px-6 lg:px-8 pb-[calc(env(safe-area-inset-bottom)+6rem)]">
                         {typeof flash.toast === 'string' && (
                             <Alert role="status">
                                 <CircleCheck />

@@ -11,7 +11,18 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
-export default function ConfirmDelete({ title, onConfirm }: { title: string; onConfirm: () => void }) {
+/** Says what will be lost, and keeps "Cancelar" as the focused choice. */
+export default function ConfirmDelete({
+    title,
+    description = 'Esta acción no se puede deshacer.',
+    confirm = 'Sí, eliminar',
+    onConfirm,
+}: {
+    title: string;
+    description?: string;
+    confirm?: string;
+    onConfirm: () => void;
+}) {
     return (
         <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -22,12 +33,12 @@ export default function ConfirmDelete({ title, onConfirm }: { title: string; onC
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                    <AlertDialogDescription>{description}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" onClick={onConfirm}>
-                        Eliminar
+                        {confirm}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

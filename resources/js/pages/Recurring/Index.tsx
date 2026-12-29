@@ -34,16 +34,18 @@ export default function Index({ recurrings }: { recurrings: Recurring[] }) {
 
     return (
         <AppLayout title="Fijos">
-            <h1 className="text-xl font-semibold text-slate-900">Movimientos fijos de cada mes</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+                Movimientos fijos de cada mes
+            </h1>
 
             <div className="grid grid-cols-2 gap-4">
                 <Section>
-                    <p className="text-xs text-slate-500">Ingresos al mes</p>
-                    <p className="text-lg font-semibold text-emerald-700 tabular-nums">{money(total('income'))}</p>
+                    <p className="text-sm text-muted-foreground">Ingresos al mes</p>
+                    <p className="text-lg font-semibold text-positive tabular-nums">{money(total('income'))}</p>
                 </Section>
                 <Section>
-                    <p className="text-xs text-slate-500">Gastos al mes</p>
-                    <p className="text-lg font-semibold text-red-600 tabular-nums">{money(total('expense'))}</p>
+                    <p className="text-sm text-muted-foreground">Gastos al mes</p>
+                    <p className="text-lg font-semibold text-destructive tabular-nums">{money(total('expense'))}</p>
                 </Section>
             </div>
 
@@ -53,11 +55,11 @@ export default function Index({ recurrings }: { recurrings: Recurring[] }) {
 
             <Section>
                 {recurrings.length === 0 && (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                         Agrega tu salario, arriendo, servicios, suscripciones o cuota de manejo.
                     </p>
                 )}
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-border">
                     {recurrings.map((row) =>
                         editing === row.id ? (
                             <li key={row.id} className="py-3">
@@ -67,13 +69,13 @@ export default function Index({ recurrings }: { recurrings: Recurring[] }) {
                             <li key={row.id} className="flex flex-wrap items-center gap-3 py-3">
                                 {mark(row.category)}
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium text-slate-900">{row.description}</p>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="truncate text-sm font-medium text-foreground">{row.description}</p>
+                                    <p className="text-sm text-muted-foreground">
                                         Día {row.day} · próximo {shortDate(row.next_on)}
                                     </p>
                                 </div>
                                 <span
-                                    className={`text-sm font-semibold tabular-nums ${row.kind === 'income' ? 'text-emerald-700' : 'text-red-600'}`}
+                                    className={`text-sm font-semibold tabular-nums ${row.kind === 'income' ? 'text-positive' : 'text-destructive'}`}
                                 >
                                     {money(row.amount_cents)}
                                 </span>
@@ -83,6 +85,8 @@ export default function Index({ recurrings }: { recurrings: Recurring[] }) {
                                     </Button>
                                     <ConfirmDelete
                                         title={`¿Dejar de repetir "${row.description}"?`}
+                                        description="Los movimientos que ya se registraron se conservan; solo dejará de crear los próximos."
+                                        confirm="Sí, dejar de repetir"
                                         onConfirm={() =>
                                             router.delete(`/recurring/${row.id}`, { preserveScroll: true })
                                         }

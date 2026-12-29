@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 
-import { amountInput, money, shortDate, today } from '../../finance';
+import { amountInput, money, projectedFinish, shortDate, today } from '../../finance';
 import AppLayout from '../../layouts/AppLayout';
 
 interface Goal {
@@ -18,6 +18,7 @@ interface Goal {
     target_cents: number;
     saved_cents: number;
     target_date: string;
+    created_at: string;
 }
 
 /** Months left to save in, counting the current one. */
@@ -32,13 +33,13 @@ export default function Index({ goals }: { goals: Goal[] }) {
 
     return (
         <AppLayout title="Objetivos">
-            <h1 className="text-xl font-semibold text-slate-900">Objetivos a largo plazo</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Objetivos a largo plazo</h1>
 
             <Section title="Nuevo objetivo">
                 <GoalForm />
             </Section>
 
-            {goals.length === 0 && <p className="text-sm text-slate-500">Todavía no tienes objetivos.</p>}
+            {goals.length === 0 && <p className="text-sm text-muted-foreground">Todavía no tienes objetivos.</p>}
 
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 {goals.map((goal) =>
@@ -61,11 +62,12 @@ function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
     const remaining = Math.max(0, goal.target_cents - goal.saved_cents);
     const percent = Math.min(100, (goal.saved_cents / goal.target_cents) * 100);
     const overdue = remaining > 0 && goal.target_date < today();
+    const finish = remaining > 0 ? projectedFinish(goal) : null;
 
     return (
         <Section title={goal.name}>
-            <p className="text-2xl font-semibold text-slate-900 tabular-nums">{money(goal.saved_cents)}</p>
-            <p className="mb-2 text-xs text-slate-500">
+            <p className="text-2xl font-semibold text-foreground tabular-nums">{money(goal.saved_cents)}</p>
+            <p className="mb-2 text-sm text-muted-foreground">
                 de {money(goal.target_cents)} · {Math.floor(percent)} % · meta {shortDate(goal.target_date)}
             </p>
             <Progress value={percent} aria-label={goal.name} />
@@ -76,6 +78,12 @@ function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
                       ? `La fecha ya pasó y faltan ${money(remaining)}`
                       : `Ahorra ${money(Math.ceil(remaining / monthsLeft(goal.target_date)))} al mes para lograrlo`}
             </p>
+            {finish && (
+                <p className="text-sm text-muted-foreground">
+                    A tu ritmo actual lo lograrías hacia {shortDate(finish)}
+                    {finish > goal.target_date ? ', después de tu fecha meta.' : '.'}
+                </p>
+            )}
 
             <Form
                 action={`/goals/${goal.id}/contributions`}
@@ -92,7 +100,7 @@ function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
                                 Abonar
                             </Button>
                         </div>
-                        {errors.amount && <p className="text-destructive mt-1 text-xs">{errors.amount}</p>}
+                        {errors.amount && <p className="text-destructive mt-1 text-sm">{errors.amount}</p>}
                     </>
                 )}
             </Form>
@@ -103,6 +111,7 @@ function GoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
                 </Button>
                 <ConfirmDelete
                     title={`¿Eliminar el objetivo "${goal.name}"?`}
+                    description="Perderás lo que llevas ahorrado registrado en este objetivo."
                     onConfirm={() => router.delete(`/goals/${goal.id}`, { preserveScroll: true })}
                 />
             </div>

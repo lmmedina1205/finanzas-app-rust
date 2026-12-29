@@ -37,14 +37,14 @@ export default function Index({ debts }: { debts: Debt[] }) {
 
     return (
         <AppLayout title="Deudas">
-            <h1 className="text-xl font-semibold text-slate-900">Libreta de deudas</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Libreta de deudas</h1>
 
             <div className="grid grid-cols-2 gap-4">
                 {groups.map((group) => (
                     <Section key={group.direction}>
-                        <p className="text-xs text-slate-500">{group.title}</p>
+                        <p className="text-sm text-muted-foreground">{group.title}</p>
                         <p
-                            className={`text-xl font-semibold tabular-nums ${group.direction === 'i_owe' ? 'text-red-600' : 'text-emerald-700'}`}
+                            className={`text-xl font-semibold tabular-nums ${group.direction === 'i_owe' ? 'text-destructive' : 'text-positive'}`}
                         >
                             {money(pending(group.direction))}
                         </p>
@@ -62,7 +62,7 @@ export default function Index({ debts }: { debts: Debt[] }) {
 
                 return (
                     <div key={group.direction} className="space-y-3">
-                        <h2 className="text-sm font-semibold text-slate-900">{group.title}</h2>
+                        <h2 className="text-sm font-semibold text-foreground">{group.title}</h2>
                         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                             {list.map((debt) => (
                                 <DebtCard key={debt.id} debt={debt} />
@@ -72,7 +72,7 @@ export default function Index({ debts }: { debts: Debt[] }) {
                 );
             })}
 
-            <p className="text-xs text-slate-500">La libreta no cambia tu saldo ni tus presupuestos.</p>
+            <p className="text-sm text-muted-foreground">La libreta no cambia tu saldo ni tus presupuestos.</p>
         </AppLayout>
     );
 }
@@ -84,8 +84,8 @@ function DebtCard({ debt }: { debt: Debt }) {
     return (
         <Section title={debt.person}>
             {debt.concept && <p className="text-sm">{debt.concept}</p>}
-            <p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{money(debt.remaining_cents)}</p>
-            <p className={`mb-2 text-xs ${overdue ? 'text-destructive' : 'text-slate-500'}`}>
+            <p className="mt-1 text-2xl font-semibold text-foreground tabular-nums">{money(debt.remaining_cents)}</p>
+            <p className={`mb-2 text-sm ${overdue ? 'text-destructive' : 'text-muted-foreground'}`}>
                 {debt.remaining_cents === 0 ? 'Saldada' : 'Falta'} · de {money(debt.amount_cents)} del{' '}
                 {shortDate(debt.borrowed_on)}
                 {debt.due_on && ` · ${overdue ? 'venció' : 'vence'} el ${shortDate(debt.due_on)}`}
@@ -108,14 +108,14 @@ function DebtCard({ debt }: { debt: Debt }) {
                                     Abonar
                                 </Button>
                             </div>
-                            {errors.amount && <p className="text-destructive mt-1 text-xs">{errors.amount}</p>}
+                            {errors.amount && <p className="text-destructive mt-1 text-sm">{errors.amount}</p>}
                         </>
                     )}
                 </Form>
             )}
 
             {debt.payments.length > 0 && (
-                <ul className="mt-2 text-xs text-slate-500">
+                <ul className="mt-2 text-sm text-muted-foreground">
                     {debt.payments.map((payment) => (
                         <li key={payment.id}>
                             {shortDate(payment.paid_on)}: abono de {money(payment.amount_cents)}
@@ -127,6 +127,7 @@ function DebtCard({ debt }: { debt: Debt }) {
             <div className="mt-2 flex justify-end">
                 <ConfirmDelete
                     title={`¿Eliminar la deuda con ${debt.person}?`}
+                    description="Se borra también su historial de pagos."
                     onConfirm={() => router.delete(`/debts/${debt.id}`, { preserveScroll: true })}
                 />
             </div>

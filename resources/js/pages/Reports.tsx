@@ -38,7 +38,7 @@ export default function Reports({ from, to, category, totals, months, detail }: 
 
     return (
         <AppLayout title="Informes">
-            <h1 className="text-xl font-semibold text-slate-900">Informe de gastos</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Informe de gastos</h1>
 
             <Section>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -73,13 +73,13 @@ export default function Reports({ from, to, category, totals, months, detail }: 
                         )}
                     </Field>
                 </div>
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-sm text-muted-foreground">
                     Las cuotas cuentan en el mes en que se facturan. Máximo 24 meses.
                 </p>
             </Section>
 
             <Section title={`Por categoría · ${money(all)}`}>
-                {totals.length === 0 && <p className="text-sm text-slate-500">No hay gastos en este periodo.</p>}
+                {totals.length === 0 && <p className="text-sm text-muted-foreground">No hay gastos en este periodo.</p>}
                 <ul className="space-y-3">
                     {totals.map((row) => (
                         <li key={row.category}>
@@ -131,13 +131,13 @@ export default function Reports({ from, to, category, totals, months, detail }: 
             )}
 
             <Section title={`Cada gasto · ${detail.length} por ${money(total)}`}>
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-border">
                     {detail.map((expense) => (
                         <li key={expense.id} className="flex items-center gap-3 py-2">
                             {mark(expense.category)}
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm text-slate-900">{expense.description}</p>
-                                <p className="text-xs text-slate-500">
+                                <p className="truncate text-sm text-foreground">{expense.description}</p>
+                                <p className="text-sm text-muted-foreground">
                                     {name(expense.category)} · {shortDate(expense.occurred_on)}
                                     {expense.installment_number !== null && ` · Cuota ${expense.installment_number}`}
                                 </p>

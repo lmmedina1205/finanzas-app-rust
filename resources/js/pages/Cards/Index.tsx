@@ -65,13 +65,13 @@ export default function Index({ cards, payments, funds, history, topUps }: Props
 
     return (
         <AppLayout title="Tarjetas">
-            <h1 className="text-xl font-semibold text-slate-900">Tarjetas</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Tarjetas</h1>
 
             <Section title="Nueva tarjeta">
                 <CardForm />
             </Section>
 
-            {cards.length === 0 && <p className="text-sm text-slate-500">Todavía no tienes tarjetas.</p>}
+            {cards.length === 0 && <p className="text-sm text-muted-foreground">Todavía no tienes tarjetas.</p>}
 
             <UpcomingPayments payments={payments} />
 
@@ -96,11 +96,11 @@ export default function Index({ cards, payments, funds, history, topUps }: Props
                                 }
                             />
                             {(!card.bank || (card.kind === 'credit' && !card.cutoff_day)) && (
-                                <p className="text-destructive mb-2 text-xs">
+                                <p className="text-destructive mb-2 text-sm">
                                     Edita la tarjeta para completar el banco y las fechas.
                                 </p>
                             )}
-                            <p className="text-xs text-slate-500">
+                            <p className="text-sm text-muted-foreground">
                                 {card.kind === 'credit'
                                     ? `De ${money(card.available_cents)} registrados, menos compras y más pagos`
                                     : `Saldo inicial ${money(card.available_cents)}, más recargas, menos compras y pagos`}
@@ -153,7 +153,8 @@ export default function Index({ cards, payments, funds, history, topUps }: Props
                                     Editar
                                 </Button>
                                 <ConfirmDelete
-                                    title={`¿Eliminar la tarjeta terminada en ${card.last_four}? Solo se puede si no tiene movimientos.`}
+                                    title={`¿Eliminar la tarjeta terminada en ${card.last_four}?`}
+                                    description="Solo se puede si no tiene movimientos, pagos ni fijos asociados."
                                     onConfirm={() => router.delete(`/cards/${card.id}`, { preserveScroll: true })}
                                 />
                             </div>

@@ -53,7 +53,9 @@ export default function Simulator({ filters, outcome, bankRates, usuryBp }: Prop
 
     return (
         <AppLayout title="Simulador">
-            <h1 className="text-xl font-semibold text-slate-900">Simulador de avances y préstamos</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+                Simulador de avances y préstamos
+            </h1>
 
             <Section>
                 <form
@@ -193,12 +195,12 @@ export default function Simulator({ filters, outcome, bankRates, usuryBp }: Prop
                                 ['Total a pagar', money(outcome.total_cents)],
                             ].map(([label, value]) => (
                                 <div key={label}>
-                                    <dt className="text-xs text-slate-500">{label}</dt>
-                                    <dd className="text-lg font-semibold text-slate-900 tabular-nums">{value}</dd>
+                                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                                    <dd className="text-lg font-semibold text-foreground tabular-nums">{value}</dd>
                                 </div>
                             ))}
                         </dl>
-                        <p className="mt-2 text-xs text-slate-500">
+                        <p className="mt-2 text-sm text-muted-foreground">
                             Tasa usada: {percent(outcome.annual_rate_bp)} efectivo anual. Es una estimación y no guarda
                             nada.
                         </p>
@@ -206,7 +208,7 @@ export default function Simulator({ filters, outcome, bankRates, usuryBp }: Prop
                     <Section title="Plan de pagos">
                         <div className="max-h-80 overflow-y-auto">
                             <table className="w-full text-sm tabular-nums">
-                                <thead className="text-left text-xs text-slate-500">
+                                <thead className="text-left text-sm text-muted-foreground">
                                     <tr>
                                         <th className="py-1">Mes</th>
                                         <th>Cuota</th>

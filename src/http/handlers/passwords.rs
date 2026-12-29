@@ -1,6 +1,6 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page, props};
+use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::models::User;
@@ -19,10 +19,6 @@ pub struct PasswordForm {
         confirmed.message("Las contraseñas no coinciden."),
     )]
     password: Password,
-}
-
-pub async fn edit() -> Page {
-    inertia::render("Auth/Password", props! {})
 }
 
 pub async fn update(auth: Auth<User>, Valid(form): Valid<PasswordForm>) -> laravel::Result<Redirect> {

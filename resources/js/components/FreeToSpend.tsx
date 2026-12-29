@@ -1,7 +1,5 @@
 import { Link } from '@inertiajs/react';
 
-import Section from '@/components/Section';
-
 import { money } from '../finance';
 
 export interface Free {
@@ -28,19 +26,26 @@ export default function FreeToSpend({ free }: { free: Free }) {
     ];
 
     return (
-        <Section>
-            <p className="text-xs text-slate-500">{short ? 'Te faltan este mes' : 'Puedes gastar este mes'}</p>
-            <p className={`text-3xl font-semibold tabular-nums ${short ? 'text-red-600' : 'text-primary'}`}>
+        <section
+            aria-labelledby="free-to-spend"
+            className={`rounded-xl px-5 py-6 text-primary-foreground shadow-sm sm:px-8 sm:py-8 ${short ? 'bg-destructive' : 'bg-primary'}`}
+        >
+            <h2 id="free-to-spend" className="text-base font-medium">
+                {short ? 'Te faltan este mes' : 'Puedes gastar este mes'}
+            </h2>
+            <p className="font-display text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">
                 {money(Math.abs(free.free_cents))}
             </p>
             {!short && (
-                <p className="text-sm">
+                <p className="mt-1 text-base">
                     Unos {money(free.per_day_cents)} al día, {free.days_left === 1 ? 'hoy' : `${free.days_left} días`}
                 </p>
             )}
-            <details className="mt-3">
-                <summary className="text-primary cursor-pointer text-sm font-medium">Ver cómo se calcula</summary>
-                <dl className="mt-2 space-y-1 text-sm">
+            <details className="mt-5 max-w-md">
+                <summary className="cursor-pointer text-sm font-medium underline underline-offset-4">
+                    Ver cómo se calcula
+                </summary>
+                <dl className="mt-3 space-y-1.5 text-sm">
                     {lines.map((line) => (
                         <div key={line.label} className="flex justify-between gap-3">
                             <dt>{line.label}</dt>
@@ -50,14 +55,14 @@ export default function FreeToSpend({ free }: { free: Free }) {
                         </div>
                     ))}
                 </dl>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-3 text-sm">
                     No cuenta el cupo de crédito ni los presupuestos. Registra tus fijos en{' '}
-                    <Link href="/recurring" className="underline">
+                    <Link href="/recurring" className="font-medium underline underline-offset-4">
                         Fijos
                     </Link>
                     .
                 </p>
             </details>
-        </Section>
+        </section>
     );
 }

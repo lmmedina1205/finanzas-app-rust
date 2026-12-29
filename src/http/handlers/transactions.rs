@@ -1,5 +1,6 @@
 use laravel::auth::Authenticated;
-use laravel::db;
+use laravel::db::{self, Condition};
+use laravel::http::Download;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -57,23 +58,42 @@ pub enum Interest {
 pub struct Filters {
     kind: Option<Kind>,
     category: Option<String>,
+    q: Option<String>,
+    from: Option<Date>,
+    to: Option<Date>,
+}
+
+impl Filters {
+    fn condition(&self, user: &User) -> Condition {
+        let mut condition = Transaction::owned_by(user);
+
+        if let Some(kind) = self.kind {
+            condition &= Transaction::kind.eq(kind);
+        }
+        if let Some(category) = &self.category {
+            condition &= Transaction::category.eq(category.clone());
+        }
+        if let Some(text) = self.q.as_deref().filter(|text| !text.trim().is_empty()) {
+            condition &= Transaction::description.contains(text.trim());
+        }
+        if let Some(from) = self.from {
+            condition &= Transaction::purchased_on.ge(from);
+        }
+        if let Some(to) = self.to {
+            condition &= Transaction::purchased_on.le(to);
+        }
+
+        condition
+    }
 }
 
 pub async fn index(user: Authenticated<User>, Query(filters): Query<Filters>) -> laravel::Result<Page> {
     // A purchase in instalments appears once, through its first charge...
-    let mut query = Transaction::query().filter(
-        Transaction::owned_by(&user)
-            & (Transaction::installment_plan_id.is_null() | Transaction::installment_number.eq(1)),
-    );
-
-    if let Some(kind) = filters.kind {
-        query = query.filter(Transaction::kind.eq(kind));
-    }
-    if let Some(category) = &filters.category {
-        query = query.filter(Transaction::category.eq(category.clone()));
-    }
-
-    let transactions = query
+    let transactions = Transaction::query()
+        .filter(
+            filters.condition(&user)
+                & (Transaction::installment_plan_id.is_null() | Transaction::installment_number.eq(1)),
+        )
         .order_by(Transaction::purchased_on.desc())
         .order_by(Transaction::id.desc())
         .paginate(15)
@@ -341,4 +361,45 @@ async fn payment(form: &TransactionForm) -> laravel::Result<Payment> {
         usd_cents: Some(amount),
         exchange_rate_cents: Some(rate),
     })
+}
+
+/// Every charge that matches the filters, ready for a spreadsheet.
+pub async fn export(user: Authenticated<User>, Query(filters): Query<Filters>) -> laravel::Result<Download> {
+    let transactions = Transaction::query()
+        .filter(filters.condition(&user))
+        .order_by(Transaction::occurred_on.desc())
+        .order_by(Transaction::id.desc())
+        .get()
+        .await?;
+
+    let mut csv = String::from("fecha,tipo,categoria,descripcion,monto\n");
+    for transaction in transactions {
+        let kind = if transaction.kind == Kind::Income {
+            "ingreso"
+        } else {
+            "gasto"
+        };
+
+        csv.push_str(&format!(
+            "{},{},{},{},{}\n",
+            transaction.occurred_on,
+            kind,
+            csv_field(&transaction.category),
+            csv_field(&transaction.description),
+            transaction.amount_cents as f64 / 100.0,
+        ));
+    }
+
+    Ok(Download::new("movimientos.csv", csv))
+}
+
+/// Quotes a value and neutralises formulas, since spreadsheets run text that starts with `=`.
+fn csv_field(value: &str) -> String {
+    let safe = if value.starts_with(['=', '+', '-', '@']) {
+        format!("'{value}")
+    } else {
+        value.to_string()
+    };
+
+    format!("\"{}\"", safe.replace('"', "\"\""))
 }

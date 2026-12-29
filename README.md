@@ -16,7 +16,7 @@ Con Herd, abre http://finanzas-app.test.
 
     cargo test
     cargo clippy --all-targets
-    npm run check && npm run types:check
+    bun run check && bun run types:check && bun run test
     laravel migrate
 
 ## Usarla en el iPhone

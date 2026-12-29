@@ -27,7 +27,7 @@ export function CardUsage({ card }: { card: Funds }) {
 
     return (
         <div>
-            <p className={`mb-1 text-sm ${over ? 'text-destructive' : 'text-slate-600'}`}>
+            <p className={`mb-1 text-sm ${over ? 'text-destructive' : 'text-muted-foreground'}`}>
                 <span className="text-2xl font-semibold tabular-nums">
                     {percent.toLocaleString('es-CO', { maximumFractionDigits: 1 })} %
                 </span>{' '}
@@ -38,7 +38,7 @@ export function CardUsage({ card }: { card: Funds }) {
                 aria-label={`Uso de la tarjeta ${card.last_four}`}
                 className={over ? '*:bg-destructive' : ''}
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
                 {money(card.used_cents)} de {money(card.starting_cents)}
             </p>
         </div>

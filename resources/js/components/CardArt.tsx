@@ -28,12 +28,12 @@ export default function CardArt({
                     <BankBadge bank={bank} className="size-8" />
                     {bank ? banks[bank] : 'Sin banco'}
                 </div>
-                <span className="text-xs opacity-80">{kind === 'credit' ? 'Crédito' : 'Débito'}</span>
+                <span className="text-sm opacity-80">{kind === 'credit' ? 'Crédito' : 'Débito'}</span>
             </div>
             <p className="mt-4 font-mono tracking-widest">•••• •••• •••• {lastFour}</p>
             <div className="mt-3 flex items-end justify-between gap-2">
                 <div>
-                    <p className="text-xs opacity-80">Disponible</p>
+                    <p className="text-sm opacity-80">Disponible</p>
                     <p className="text-xl font-semibold tabular-nums">{money(availableCents)}</p>
                 </div>
                 <FranchiseLogo franchise={franchise} />

@@ -87,3 +87,19 @@ export function today(): string {
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
+
+const DAY = 86_400_000;
+
+/** The date a goal would be reached at the pace saved so far, or null when it is too early to tell. */
+export function projectedFinish(
+    goal: { saved_cents: number; target_cents: number; created_at: string },
+    now: Date = new Date(),
+): string | null {
+    const elapsed = (now.getTime() - new Date(goal.created_at).getTime()) / DAY;
+    if (goal.saved_cents <= 0 || elapsed < 7) return null;
+
+    const missing = Math.max(0, goal.target_cents - goal.saved_cents);
+    const days = Math.ceil((missing / goal.saved_cents) * elapsed);
+
+    return new Date(now.getTime() + days * DAY).toISOString().slice(0, 10);
+}

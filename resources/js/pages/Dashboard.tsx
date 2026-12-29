@@ -43,26 +43,26 @@ export default function Dashboard(props: Props) {
             label: 'Mi plata',
             value: props.own_money,
             hint: 'Débito, efectivo e ingresos',
-            color: props.own_money < 0 ? 'text-red-600' : 'text-slate-900',
+            color: props.own_money < 0 ? 'text-destructive' : 'text-foreground',
         },
-        { label: 'Lo que debo en tarjetas', value: props.owed, hint: 'Incluye intereses', color: 'text-red-600' },
+        { label: 'Lo que debo en tarjetas', value: props.owed, hint: 'Incluye intereses', color: 'text-destructive' },
         {
             label: 'Cupo disponible',
             value: props.credit_available,
             hint: 'No es plata tuya',
-            color: 'text-slate-500',
+            color: 'text-muted-foreground',
         },
     ];
     const stats = [
-        { label: 'Ingresos del mes', value: totals.income, color: 'text-emerald-700' },
-        { label: 'Gastos del mes', value: totals.expense, color: 'text-red-600' },
+        { label: 'Ingresos del mes', value: totals.income, color: 'text-positive' },
+        { label: 'Gastos del mes', value: totals.expense, color: 'text-destructive' },
     ];
     const largest = Math.max(1, ...spending.map((row) => row.spent));
 
     return (
         <AppLayout title="Resumen">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold text-slate-900">Resumen</h1>
+                <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Resumen</h1>
                 <Input
                     type="month"
                     aria-label="Mes"
@@ -74,36 +74,49 @@ export default function Dashboard(props: Props) {
 
             <FreeToSpend free={props.free} />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {balances.map((stat) => (
-                    <Section key={stat.label}>
-                        <p className="text-xs text-slate-500">{stat.label}</p>
-                        <p className={`mt-1 text-2xl font-semibold tabular-nums ${stat.color}`}>{money(stat.value)}</p>
-                        <p className="mt-1 text-xs text-slate-500">{stat.hint}</p>
-                    </Section>
-                ))}
-            </div>
+            <Section>
+                <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border">
+                    {balances.map((stat) => (
+                        <div key={stat.label} className="sm:px-5 sm:first:pl-0 sm:last:pr-0">
+                            <dt className="text-sm text-muted-foreground">{stat.label}</dt>
+                            <dd className={`mt-1 text-2xl font-semibold tabular-nums ${stat.color}`}>
+                                {money(stat.value)}
+                            </dd>
+                            <dd className="mt-1 text-sm text-muted-foreground">{stat.hint}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </Section>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {stats.map((stat) => (
-                    <Section key={stat.label}>
-                        <p className="text-xs text-slate-500">{stat.label}</p>
-                        <p className={`mt-1 text-xl font-semibold tabular-nums ${stat.color}`}>{money(stat.value)}</p>
-                    </Section>
-                ))}
-                <Section>
-                    <p className="text-xs text-slate-500">Dólar hoy (TRM)</p>
-                    <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
-                        {dollar ? money(dollar.rate_cents) : dollar === undefined ? 'Consultando…' : 'No disponible'}
-                    </p>
-                    {dollar?.previous_cents != null && (
-                        <p className="text-xs text-slate-500">
-                            {dollar.rate_cents >= dollar.previous_cents ? '▲' : '▼'}{' '}
-                            {money(Math.abs(dollar.rate_cents - dollar.previous_cents))} frente al anterior
-                        </p>
-                    )}
-                </Section>
-            </div>
+            <Section>
+                <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border">
+                    {stats.map((stat) => (
+                        <div key={stat.label} className="sm:px-5 sm:first:pl-0">
+                            <dt className="text-sm text-muted-foreground">{stat.label}</dt>
+                            <dd className={`mt-1 text-xl font-semibold tabular-nums ${stat.color}`}>
+                                {money(stat.value)}
+                            </dd>
+                        </div>
+                    ))}
+                    <div className="sm:px-5 sm:last:pr-0">
+                        <dt className="text-sm text-muted-foreground">Dólar hoy (TRM)</dt>
+                        <dd className="mt-1 text-xl font-semibold text-foreground tabular-nums">
+                            {dollar
+                                ? money(dollar.rate_cents)
+                                : dollar === undefined
+                                  ? 'Consultando…'
+                                  : 'No disponible'}
+                        </dd>
+                        {dollar?.previous_cents != null && (
+                            <dd className="text-sm text-muted-foreground">
+                                <span aria-hidden>{dollar.rate_cents >= dollar.previous_cents ? '▲' : '▼'} </span>
+                                {dollar.rate_cents >= dollar.previous_cents ? 'Subió ' : 'Bajó '}
+                                {money(Math.abs(dollar.rate_cents - dollar.previous_cents))} frente al anterior
+                            </dd>
+                        )}
+                    </div>
+                </dl>
+            </Section>
 
             {!props.has_income && (
                 <p className="bg-muted rounded-lg px-3 py-2 text-sm">
@@ -120,7 +133,7 @@ export default function Dashboard(props: Props) {
 
             <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
                 <Section title="Gastos por categoría">
-                    {spending.length === 0 && <p className="text-sm text-slate-500">Sin gastos este mes.</p>}
+                    {spending.length === 0 && <p className="text-sm text-muted-foreground">Sin gastos este mes.</p>}
                     <ul className="space-y-4">
                         {spending.map((row) => {
                             const over = row.limit !== null && row.spent > row.limit;
@@ -133,7 +146,9 @@ export default function Dashboard(props: Props) {
                                             {categories.mark(row.category, 'size-6')}
                                             {categories.name(row.category)}
                                         </span>
-                                        <span className={`tabular-nums ${over ? 'font-semibold text-red-600' : ''}`}>
+                                        <span
+                                            className={`tabular-nums ${over ? 'font-semibold text-destructive' : ''}`}
+                                        >
                                             {money(row.spent)}
                                             {row.limit !== null && ` de ${money(row.limit)}`}
                                         </span>
@@ -143,8 +158,13 @@ export default function Dashboard(props: Props) {
                                         aria-label={categories.name(row.category)}
                                         className={over ? '*:bg-destructive' : ''}
                                     />
+                                    {!over && row.limit !== null && row.spent >= row.limit * 0.8 && (
+                                        <p className="mt-1 text-sm text-destructive">
+                                            Llevas el {Math.floor((row.spent / row.limit) * 100)} % de tu presupuesto
+                                        </p>
+                                    )}
                                     {row.fixed > 0 && (
-                                        <p className="mt-1 text-xs text-slate-500">
+                                        <p className="mt-1 text-sm text-muted-foreground">
                                             Incluye {money(row.fixed)} en cuotas programadas
                                         </p>
                                     )}
@@ -155,13 +175,13 @@ export default function Dashboard(props: Props) {
                 </Section>
 
                 <Section title="Últimos movimientos del mes">
-                    {recent.length === 0 && <p className="text-sm text-slate-500">Aún no hay movimientos.</p>}
-                    <div className="divide-y divide-slate-100">
+                    {recent.length === 0 && <p className="text-sm text-muted-foreground">Aún no hay movimientos.</p>}
+                    <div className="divide-y divide-border">
                         {recent.map((transaction) => (
                             <TransactionRow key={transaction.id} transaction={transaction} />
                         ))}
                     </div>
-                    <Link href="/transactions" className="mt-3 inline-block text-sm font-medium text-emerald-700">
+                    <Link href="/transactions" className="mt-3 inline-block text-sm font-medium text-positive">
                         Ver todos
                     </Link>
                 </Section>

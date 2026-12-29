@@ -32,7 +32,7 @@ export default function Index() {
 
     return (
         <AppLayout title="Categorías">
-            <h1 className="text-xl font-semibold text-slate-900">Categorías</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Categorías</h1>
 
             <Section title="Nueva categoría">
                 <CategoryForm />
@@ -40,7 +40,7 @@ export default function Index() {
 
             {groups.map((group) => (
                 <Section key={group.kind} title={group.title}>
-                    <ul className="divide-y divide-slate-100">
+                    <ul className="divide-y divide-border">
                         {ofKind(group.kind).map((category) => (
                             <li key={category.id} className="py-2">
                                 {editing === category.id ? (
@@ -48,7 +48,7 @@ export default function Index() {
                                 ) : (
                                     <div className="flex items-center gap-3">
                                         <CategoryIcon icon={category.icon} color={category.color} />
-                                        <span className="min-w-0 flex-1 truncate text-sm text-slate-900">
+                                        <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                                             {category.name}
                                         </span>
                                         <DropdownMenu modal={false}>
@@ -174,7 +174,7 @@ function CategoryForm({ category, onDone }: { category?: CategoryInfo; onDone?: 
                             aria-label={icons[name].label}
                             aria-pressed={form.data.icon === name}
                             onClick={() => form.setData('icon', name)}
-                            className={`rounded-full p-0.5 ring-2 ${form.data.icon === name ? 'ring-slate-900' : 'ring-transparent'}`}
+                            className={`rounded-full p-0.5 ring-2 ${form.data.icon === name ? 'ring-foreground' : 'ring-transparent'}`}
                         >
                             <CategoryIcon
                                 icon={name}
@@ -184,7 +184,7 @@ function CategoryForm({ category, onDone }: { category?: CategoryInfo; onDone?: 
                         </button>
                     ))}
                 </div>
-                {form.errors.icon && <p className="text-destructive mt-1 text-xs">{form.errors.icon}</p>}
+                {form.errors.icon && <p className="text-destructive mt-1 text-sm">{form.errors.icon}</p>}
             </fieldset>
             <div className="flex justify-end gap-2 sm:col-span-4">
                 <Button type="submit" disabled={form.processing}>
